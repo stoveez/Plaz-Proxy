@@ -302,7 +302,7 @@ To publish a version, raise it in `package.json`, `src/server.mjs`, `public/dash
 git tag v3.0.0 && git push origin v3.0.0
 ```
 
-`.github/workflows/release.yml` then builds the installer and creates the release. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.
+`.github/workflows/release.yml` then builds the installer and creates the release. You can also publish a release with a new tag on the GitHub website, without a file: the installer is built and added within a few minutes. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.
 
 `npm run check:leaks` finds API keys. To make it also find private names, list them one per line in `~/.plaz-leak-words`, which stays outside the project.
 
