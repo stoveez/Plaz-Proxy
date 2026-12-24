@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.1.5 — Updates show up right away
+- **Check now** notices a new version as soon as it is published. While its setup file is still being made, Plaz says so and offers the update by itself when it is ready. Before, it said you had the latest version.
+- **Animations have their own switch** under **Appearance**. If Windows has "Animation effects" turned off, Plaz asks once if you want them anyway. Before, everything just snapped.
+- Dropdowns and page changes move much more visibly: pages slide out and in, and menus unfold with a small bounce.
+- New releases on GitHub get their setup file sooner, because the one that was already built and tested is used.
+
 ## v3.1.4 — Restart button and a livelier look
 - **Restart** on the **Apps** page closes an open app at once and opens it again, without asking first. It shows for apps with their own window: Codex, OpenCode and Claude Desktop.
 - Plaz now recognizes the Codex app. It runs under the name ChatGPT, so Plaz couldn't see it and couldn't restart it. A Codex in a terminal is left alone.

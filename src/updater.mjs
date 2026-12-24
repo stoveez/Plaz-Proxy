@@ -48,7 +48,16 @@ export function readRelease(json, repo) {
   return { version, url: asset.browser_download_url, sha256, size: asset.size, notes: String(json.body || '').slice(0, 2000), hosts: DOWNLOAD_HOSTS };
 }
 
-export function createUpdater({ version, channelFile, canInstall, log }) {
+const PENDING_MS = 30 * 60_000;
+
+export function pendingRelease(json, now = Date.now()) {
+  const version = /^v?(\d+\.\d+\.\d+)$/.exec(String(json?.tag_name || ''))?.[1];
+  const age = now - Date.parse(json?.published_at || '');
+  const hasSetup = (Array.isArray(json?.assets) ? json.assets : []).some((a) => /\.exe$/i.test(a?.name || '') && a.state !== 'starter');
+  return version && !json.draft && !json.prerelease && !hasSetup && age < PENDING_MS ? version : '';
+}
+
+export function createUpdater({ version, channelFile, canInstall, log, pendingEvery = 20_000 }) {
   let channel = null;
   try {
     const saved = JSON.parse(fs.readFileSync(channelFile, 'utf8'));
@@ -60,7 +69,8 @@ export function createUpdater({ version, channelFile, canInstall, log }) {
       if (name.startsWith('plaz-update-')) fs.rmSync(path.join(os.tmpdir(), name), { recursive: true, force: true });
     }
   } catch {}
-  const state = { available: null, checkedAt: null, error: '', installing: false };
+  const state = { available: null, checkedAt: null, error: '', installing: false, pending: '' };
+  let again = null;
 
   const info = () => ({
     configured: !!channel,
@@ -68,6 +78,7 @@ export function createUpdater({ version, channelFile, canInstall, log }) {
     canInstall: canInstall(),
     current: version,
     available: state.available ? { version: state.available.version, notes: state.available.notes } : null,
+    pending: state.pending || null,
     checkedAt: state.checkedAt,
     installing: state.installing,
     error: state.error,
@@ -75,8 +86,10 @@ export function createUpdater({ version, channelFile, canInstall, log }) {
 
   async function check() {
     if (!channel) return info();
+    clearTimeout(again);
+    state.pending = '';
     try {
-      const res = await fetch(channel.url, { signal: AbortSignal.timeout(15000), cache: 'no-store', headers: channel.repo ? { accept: 'application/vnd.github+json', 'user-agent': 'plaz-proxy' } : {} });
+      const res = await fetch(channel.repo ? `${channel.url}?at=${Date.now()}` : channel.url, { signal: AbortSignal.timeout(15000), cache: 'no-store', headers: channel.repo ? { accept: 'application/vnd.github+json', 'user-agent': 'plaz-proxy' } : {} });
       if (channel.repo && res.status === 404) {
         Object.assign(state, { available: null, error: '', checkedAt: new Date().toISOString() });
         return info();
@@ -85,14 +98,21 @@ export function createUpdater({ version, channelFile, canInstall, log }) {
       if (!res.ok) throw new Error(`The update server answered with HTTP ${res.status}.`);
       const text = await res.text();
       if (text.length > (channel.repo ? 1024 * 1024 : MAX_MANIFEST)) throw new Error('The update information is not valid.');
-      const manifest = channel.repo ? readRelease(JSON.parse(text), channel.repo) : readManifest(text, channel.publicKey);
+      const json = channel.repo ? JSON.parse(text) : null;
+      const manifest = json ? readRelease(json, channel.repo) : readManifest(text, channel.publicKey);
+      const coming = json && !manifest ? pendingRelease(json) : '';
+      if (coming && compareVersions(coming, version) > 0) {
+        state.pending = coming;
+        again = setTimeout(check, pendingEvery);
+        again.unref?.();
+      }
       state.available = manifest && compareVersions(manifest.version, version) > 0 ? manifest : null;
       state.error = '';
     } catch (e) {
       state.error = e?.cause?.code ? `Could not reach the update server (${e.cause.code}).` : String(e?.message || e);
     }
     state.checkedAt = new Date().toISOString();
-    log({ event: 'update_check', available: state.available?.version, error: state.error || undefined });
+    log({ event: 'update_check', available: state.available?.version, pending: state.pending || undefined, error: state.error || undefined });
     return info();
   }
 
@@ -129,6 +149,7 @@ export function createUpdater({ version, channelFile, canInstall, log }) {
     if (!canInstall()) throw new Error('Updates can only be installed by the Windows app. Download the new version instead.');
     await check();
     if (state.error) throw new Error(state.error);
+    if (state.pending) throw new Error(`Version ${state.pending} is almost ready. Its setup file is still being made. Try again in a minute.`);
     if (!state.available) throw new Error('You already have the latest version.');
     state.installing = true;
     try {

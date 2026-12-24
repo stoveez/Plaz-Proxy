@@ -6,10 +6,36 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
-  release:
+  attach:
+    name: Attach the setup file that was already built
+    runs-on: ubuntu-latest
+    outputs:
+      done: ${{ steps.publish.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches the version
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - name: Leak guard
+        run: npm run check:leaks
+      - name: Find the setup file of this commit
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq '.workflow_runs[0].id // empty')
+          if [ -z "$run" ] || ! gh run download "$run" --name Plaz-Proxy-Setup --dir dist || ! (cd dist && sha256sum --check SHA256SUMS.txt); then
+            echo "No finished setup file for this commit, so it is built now."
+            exit 0
+          fi
+          bash scripts/publish-release.sh
+          echo "done=true" >> "$GITHUB_OUTPUT"
+  build:
     name: Build and publish Plaz-Proxy-Setup.exe
+    needs: attach
+    if: needs.attach.outputs.done != 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,11 +45,6 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.22'
-      - name: Check that the tag matches the version
-        shell: bash
-        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-      - name: Leak guard
-        run: npm run check:leaks
       - name: Install NSIS
         run: choco install nsis -y
       - name: Build
@@ -35,11 +56,4 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          if files=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name'); then
-            if echo "$files" | grep -qi '^Plaz-Proxy-Setup.*[.]exe$'; then echo "The release already has its setup file."; exit 0; fi
-            gh release upload "$GITHUB_REF_NAME" dist/SHA256SUMS.txt dist/Plaz-Proxy-Setup.exe
-            exit 0
-          fi
-          node -e "const fs=require('fs');const v=require('./package.json').version;const part=fs.readFileSync('CHANGELOG.md','utf8').split(/^## /m).find((p)=>p.startsWith('v'+v))||'';fs.writeFileSync('notes.md',part.split('\n').slice(1).join('\n').trim())"
-          gh release create "$GITHUB_REF_NAME" dist/Plaz-Proxy-Setup.exe dist/SHA256SUMS.txt --title "Plaz Proxy $GITHUB_REF_NAME" --notes-file notes.md
+        run: bash scripts/publish-release.sh

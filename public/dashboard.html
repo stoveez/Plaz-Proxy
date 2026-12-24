@@ -1064,19 +1064,26 @@
     }
     .guard-select::picker-icon {
       content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 37px; border-radius: 0 10px 10px 0;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2 8 10.200l4-4'/%3E%3C/svg%3E") right 9px center / 16px no-repeat, linear-gradient(90deg, transparent, #0c0e14 34%); transition: scale 0.32s cubic-bezier(0.3, 0.9, 0.3, 1);
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2 8 10.200l4-4'/%3E%3C/svg%3E") right 9px center / 16px no-repeat, linear-gradient(90deg, transparent, #0c0e14 34%); transition: scale 0.45s cubic-bezier(0.3, 0.9, 0.3, 1);
     }
     .guard-select:open::picker-icon { scale: 1 -1; }
     .guard-select::picker(select) {
-      box-sizing: border-box; margin: 7px 0; padding: 6px; max-width: min(440px, 92vw); max-height: min(330px, 60vh); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+      box-sizing: border-box; position-try-order: normal; margin: 7px 0; padding: 6px; max-width: min(440px, 92vw); max-height: min(330px, 60vh); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
       border: 1px solid transparent; border-radius: 15px; color: #ffffff;
       background: linear-gradient(155deg, color-mix(in srgb, var(--t1) 27%, #12151d), #0d0f16 52%, color-mix(in srgb, var(--t2) 19%, #0d0f16)) padding-box, linear-gradient(155deg, color-mix(in srgb, var(--accent-text) 75%, transparent), rgba(255, 255, 255, 0.12) 45%, color-mix(in srgb, var(--t2) 62%, transparent)) border-box;
       box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
-      opacity: 0; transform: translateY(-8px) scale(0.97); transform-origin: 50% 0; clip-path: inset(0 -60px 100% -60px round 15px);
-      transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.25, 1), clip-path 0.3s cubic-bezier(0.2, 0.9, 0.25, 1), overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+      opacity: 0; transform: translateY(-16px) scale(0.94); transform-origin: 50% 0; clip-path: inset(0 -60px 100% -60px round 15px);
+      transition: opacity 0.32s ease-in, transform 0.36s cubic-bezier(0.5, 0, 0.6, 0.4), clip-path 0.36s cubic-bezier(0.5, 0, 0.5, 1), overlay 0.36s allow-discrete, display 0.36s allow-discrete;
     }
-    .guard-select:open::picker(select) { opacity: 1; transform: none; clip-path: inset(0 -60px -70px -60px round 15px); }
-    @starting-style { .guard-select:open::picker(select) { opacity: 0; transform: translateY(-8px) scale(0.97); clip-path: inset(0 -60px 100% -60px round 15px); } }
+    .guard-select:open::picker(select) {
+      opacity: 1; transform: none; clip-path: inset(0 -60px -70px -60px round 15px);
+      transition: opacity 0.22s ease-out, transform 0.62s linear(0, 0.2 7%, 0.62 19%, 0.92 31%, 1.035 43%, 1.045 51%, 1.012 68%, 0.998 82%, 1), clip-path 0.5s cubic-bezier(0.25, 0.7, 0.2, 1), overlay 0.6s allow-discrete, display 0.6s allow-discrete;
+    }
+    .guard-select[data-up]:not(:open)::picker(select) { transform: translateY(16px) scale(0.94); transform-origin: 50% 100%; clip-path: inset(100% -60px 0 -60px round 15px); }
+    .guard-select[data-up]:open::picker(select) { transform-origin: 50% 100%; clip-path: inset(-70px -60px -70px -60px round 15px); }
+    .guard-select[data-up]:open option { animation-name: optionUp; }
+    @keyframes optionUp { from { opacity: 0; transform: translateY(16px); } }
+    @starting-style { .guard-select:open::picker(select) { opacity: 0; transform: translateY(-16px) scale(0.94); clip-path: inset(0 -60px 100% -60px round 15px); } .guard-select[data-up]:open::picker(select) { transform: translateY(16px) scale(0.94); clip-path: inset(100% -60px 0 -60px round 15px); } }
     .guard-select option {
       display: flex; align-items: center; gap: 12px; min-height: 0; padding: 8px 10px 8px 12px; border-radius: 10px; background: none; font-size: 13px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; cursor: pointer; transition: background 0.16s, translate 0.2s;
     }
@@ -1086,8 +1093,8 @@
     .guard-select option:checked:hover, .guard-select option:checked:focus-visible { background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 44%, transparent), color-mix(in srgb, var(--t2) 16%, transparent)); }
     .guard-select option:disabled { opacity: 0.45; cursor: default; }
     .guard-select option::checkmark { content: ''; order: 1; flex: none; width: 15px; height: 15px; margin-left: auto; background: var(--accent-text); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.500 8.500 3 3 6-7'/%3E%3C/svg%3E") center / 15px no-repeat; }
-    .guard-select:open option:nth-child(-n + 9) { animation: optionIn 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; animation-delay: calc(sibling-index() * 22ms); }
-    @keyframes optionIn { from { opacity: 0; transform: translateY(-7px); } }
+    .guard-select:open option:nth-child(-n + 9) { animation: optionIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(40ms + sibling-index() * 38ms); }
+    @keyframes optionIn { from { opacity: 0; transform: translateY(-16px); } }
   }
 
   /* ---------- Home ---------- */
@@ -1403,12 +1410,10 @@
   }
   @media (max-width: 760px) { .flow { grid-template-columns: minmax(0, 1fr); gap: 20px; } .flow svg { display: none; } .flow-hub { width: 84px; height: 84px; justify-self: center; font-size: 16px; } .flow-hub i { position: absolute; z-index: -2; left: 50%; width: 2px; height: 24px; background: linear-gradient(var(--f1), var(--f2)); } .flow-hub i:first-of-type { bottom: 100%; } .flow-hub i:last-of-type { top: 100%; } .head-row { grid-template-columns: 1fr; } .model-tags { max-width: 150px; } }
 
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
-    .ambient { animation: none !important; }
-    .flow .spark { display: none; }
-    .guard-select::picker(select), .guard-select::picker-icon { transition: none; }
-  }
+  [data-still] *, [data-still] *::before, [data-still] *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  [data-still] .ambient { animation: none !important; }
+  [data-still] .flow .spark { display: none; }
+  [data-still] .guard-select::picker(select), [data-still] .guard-select::picker-icon { transition: none; }
 </style>
 </head>
 <body>
@@ -1417,7 +1422,7 @@
   <aside class="rail">
     <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
           <path d="M4 12h4.5l2.5-5 3 10 2.5-5H20" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.1.4</span></p></div></div>
+        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.1.5</span></p></div></div>
     <nav class="nav" aria-label="Main"><span class="nav-drop" id="navDrop" aria-hidden="true"></span>
       <button class="nav-item" type="button" data-page="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg><span>Home</span><span class="nav-count" id="nav-home"></span></button>
       <button class="nav-item" type="button" data-page="providers" title="Providers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14M8 7.5v0M16 12v0M10 16.5v0"/></svg><span>Providers</span><span class="nav-count" id="nav-providers"></span></button>
@@ -1434,6 +1439,7 @@
     <div class="rail-foot"><button class="pill" id="proxyPill" type="button" title="Open the status on Home"><span class="dot"></span><span id="proxyPillText">Connecting</span></button><span id="uptimeText"></span><button class="rail-hide" id="railHide" type="button" title="Make the menu narrow or wide (Ctrl+B)" aria-label="Make the menu narrow or wide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 5h15v14h-15zM9.500 5v14M16 9.500 13.500 12l2.500 2.500"/></svg><span>Narrow menu</span></button></div>
   </aside>
   <main class="main">
+  <section class="update-bar idea-bar" id="motionBar" role="status" hidden><span>Animations are turned off in Windows, so Plaz stands still too. Turn them on just for Plaz?</span><div class="page-actions"><button class="btn" id="motionNo" type="button">Keep it still</button><button class="btn btn-accent" id="motionYes" type="button">Turn on animations</button></div></section>
   <section class="update-bar idea-bar" id="ideaBar" role="status" hidden><span id="ideaText"></span><div class="page-actions"><button class="btn" id="ideaNo" type="button">Not now</button><button class="btn btn-accent" id="ideaYes" type="button">Use as backup</button></div></section>
   <section class="page" id="page-home" data-title="Home" hidden>
     <header class="page-head"><div><h2 tabindex="-1">Home</h2><p>Everything at a glance. Pick a page on the left to change something.</p></div><div class="page-actions"><button class="btn" type="button" id="discordBtn" title="Copy the Discord handle"><span id="discordBtnText">Discord: @plazisthechosen.</span></button></div></header>
@@ -1707,7 +1713,7 @@
       <p class="score-note">The score starts at the share of tries that got a correct answer. Wrong-model answers count twice, and slower providers lose up to 15 points. A provider needs 10 tries to be ranked. Speed depends on the model and reasoning level, so pick one model above for a fair comparison.</p></div>
   </section>
   <section class="page" id="page-appearance" data-title="Appearance" hidden>
-    <header class="page-head"><div><h2 tabindex="-1">Appearance</h2><p>Pick a gradient, or mix your own on the wheel. Changes show straight away.</p></div><div class="page-actions"><select id="finishPick" class="guard-select" aria-label="Surface"><option value="glass">Liquid glass</option><option value="steel">Brushed steel</option></select></div></header>
+    <header class="page-head"><div><h2 tabindex="-1">Appearance</h2><p>Pick a gradient, or mix your own on the wheel. Changes show straight away.</p></div><div class="page-actions"><select id="motionPick" class="guard-select" aria-label="Animations"><option value="on">Animations on</option><option value="auto">Animations like Windows</option><option value="off">No animations</option></select><select id="finishPick" class="guard-select" aria-label="Surface"><option value="glass">Liquid glass</option><option value="steel">Brushed steel</option></select></div></header>
     <div class="stack">
       <section class="panel"><header class="panel-head"><h3 class="panel-title">Themes</h3></header><div class="theme-grid" id="themeGrid"></div></section>
       <section class="panel"><header class="panel-head"><div><h3 class="panel-title">Make your own</h3><p class="panel-sub">Choose a color below, then drag on the wheel.</p></div></header><div class="maker">
@@ -4687,7 +4693,7 @@
       showToast(failText(e), true, 7000);
     }
     renderFp();
-    if (fp.result) $('fpResult').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (fp.result) $('fpResult').scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' });
   }
   const plainModel = (id) => String(id || '').toLowerCase().split('/').at(-1).replace(/[-_](\d{4}-?\d{2}-?\d{2}|latest|preview)$/, '').replace(/[^a-z0-9]+/g, '-');
   const fpNames = (m) => [m.id, ...String(m.name).split('/').map((part, i, all) => (i && /^\d/.test(part) ? all[0].replace(/[-\s]?\d.*$/, '') + '-' + part : part))].map(plainModel);
@@ -4966,10 +4972,13 @@
     $('updateBarBtn').hidden = !(u && u.canInstall);
     $('updateBarBtn').textContent = working && newer ? 'Installing…' : 'Install update';
     $('updateBtn').hidden = !(u && u.configured);
+    clearTimeout(updateState.soon);
+    if (u && u.pending && !working) updateState.soon = setTimeout(() => loadUpdate(), 5000);
     $('updateBtn').textContent = newer && u.canInstall ? (working ? 'Installing…' : 'Install ' + newer.version) : working ? 'Checking…' : 'Check now';
     $('updateDesc').textContent = !u ? 'Checking…'
       : !u.configured ? 'You have version ' + u.current + '. This copy isn’t connected to an update server.'
       : u.error ? u.error
+      : u.pending ? 'Version ' + u.pending + ' was just published. Its setup file is still being made, which takes a minute or two. It shows up here by itself.'
       : newer ? 'Version ' + newer.version + ' is available. You have ' + u.current + '.' + (u.canInstall ? '' : ' Download it from where you got Plaz Proxy.')
       : 'You have version ' + u.current + (u.checkedAt ? ', the latest.' : '.');
   }
@@ -6172,10 +6181,19 @@
   // ---------- pages ----------
   const failText = (e) => (e && e.message ? e.message : String(e));
   const PAGES = [...document.querySelectorAll('.page')].map((p) => p.id.slice(5));
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calmWindows = matchMedia('(prefers-reduced-motion: reduce)');
+  function still() {
+    return look.motion === 'off' || (look.motion !== 'on' && calmWindows.matches);
+  }
+  function applyMotion() {
+    document.documentElement.toggleAttribute('data-still', still());
+    $('motionPick').value = look.motion;
+    $('motionBar').hidden = look.motion !== 'auto' || !calmWindows.matches || motionAsked;
+  }
   let glide = null;
   function glideTo(top) {
     const drop = $('navDrop');
+    if (drop.style.transform === 'translateY(' + top + 'px)') return;
     const style = getComputedStyle(drop);
     const from = style.transform === 'none' ? 0 : new DOMMatrix(style.transform).m42;
     const tall = parseFloat(style.height) || 46;
@@ -6191,14 +6209,44 @@
       Object.assign(at(from, tall), { easing: 'cubic-bezier(0.5, 0, 0.7, 0.6)' }),
       Object.assign(at(down ? from + (far - reach) * 0.55 : from - (far - reach) * 0.55 - reach, 46 + reach), { offset: 0.42, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }),
       at(top, 46),
-    ], { duration: Math.min(620, 400 + far * 0.45) });
+    ], { duration: Math.min(820, 520 + far * 0.6) });
   }
   function slideIn(section, way) {
     if (still()) return;
-    const parts = [...section.children].flatMap((n) => (n.classList.contains('stack') ? [...n.children] : [n])).filter((n) => n.offsetParent).slice(0, 9);
-    parts.forEach((n, i) => n.animate([{ opacity: 0, translate: '0 ' + way * 26 + 'px' }, { opacity: 1, translate: '0 0' }], { duration: 460, delay: i * 45, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' }));
+    const parts = [...section.children].flatMap((n) => (n.classList.contains('stack') ? [...n.children] : [n])).slice(0, 14);
+    let shown = 0;
+    parts.forEach((n) => n.animate([{ opacity: 0, translate: '0 ' + way * 70 + 'px', scale: 0.975 }, { opacity: 1, offset: 0.6 }, { opacity: 1, translate: '0 0', scale: 1 }], { duration: 640, delay: Math.min(6, n.offsetParent ? shown++ : shown) * 65, easing: 'cubic-bezier(0.16, 0.84, 0.24, 1)', fill: 'backwards' }));
+  }
+  for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, (e) => {
+    const pick = e.target instanceof HTMLSelectElement && e.target.classList.contains('guard-select') ? e.target : null;
+    if (!pick || (CSS.supports('selector(:open)') && pick.matches(':open'))) return;
+    const { top, bottom } = pick.getBoundingClientRect();
+    const tall = Math.min(330, innerHeight * 0.6, pick.options.length * 36 + 14) + 14;
+    pick.toggleAttribute('data-up', innerHeight - bottom < tall && top >= tall);
+  }, true);
+  function markPage(next) {
+    for (const btn of document.querySelectorAll('.nav-item')) {
+      if (btn.dataset.page === next) {
+        btn.setAttribute('aria-current', 'page');
+        glideTo(btn.offsetTop);
+      } else btn.removeAttribute('aria-current');
+    }
+  }
+  let leaving = 0;
+  function goToPage(next) {
+    const turn = ++leaving;
+    if (still() || next === page) return showPage(next, true);
+    markPage(next);
+    const way = Math.sign(PAGES.indexOf(next) - PAGES.indexOf(page));
+    const old = $('page-' + page);
+    const out = old.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 ' + way * -34 + 'px' }], { duration: 170, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)', fill: 'forwards' });
+    setTimeout(() => {
+      if (turn === leaving) showPage(next, true);
+      out.cancel();
+    }, 170);
   }
   function showPage(next, focus) {
+    leaving++;
     const toRequests = next === 'requests';
     if (toRequests) next = 'usage';
     if (!PAGES.includes(next)) next = 'home';
@@ -6206,13 +6254,7 @@
     const before = page;
     page = next;
     for (const id of PAGES) $('page-' + id).hidden = id !== next;
-    for (const btn of document.querySelectorAll('.nav-item')) {
-      const on = btn.dataset.page === next;
-      if (on) {
-        btn.setAttribute('aria-current', 'page');
-        glideTo(btn.offsetTop);
-      } else btn.removeAttribute('aria-current');
-    }
+    markPage(next);
     if (location.hash.slice(1) !== next) history.replaceState(null, '', '#' + next);
     window.scrollTo(0, 0);
     if (focus) $('page-' + next).querySelector('h2').focus({ preventScroll: true });
@@ -6231,7 +6273,7 @@
     if (toRequests) document.querySelector('.requests-panel').scrollIntoView();
     if (before && before !== next) slideIn($('page-' + next), Math.sign(PAGES.indexOf(next) - PAGES.indexOf(before)));
   }
-  for (const btn of document.querySelectorAll('.nav-item')) btn.addEventListener('click', () => showPage(btn.dataset.page, true));
+  for (const btn of document.querySelectorAll('.nav-item')) btn.addEventListener('click', () => goToPage(btn.dataset.page));
   window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
 
   let infoAt = 0;
@@ -6778,7 +6820,9 @@
     ['sunset', 'Sunset', '#ff6a5e', '#ff3d9a', '#5a2be0', '#ff8fa6'], ['midnight', 'Midnight', '#2a3a7c', '#141b3f', '#4b2a78', '#8fa4ff'],
     ['citron', 'Citron', '#b8f21d', '#1fa35b', '#16333a', '#c8f547'], ['graphite', 'Graphite', '#6b6f76', '#2e3136', '#141619', '#e3e6ea'],
   ];
-  const look = { theme: 'deepwater', finish: 'glass', custom: { colors: ['#ff7a3d', '#8a3dff', '#1b2a6b'], accent: '#ffb35c', depth: 60 } };
+  const look = { theme: 'deepwater', finish: 'glass', custom: { colors: ['#ff7a3d', '#8a3dff', '#1b2a6b'], accent: '#ffb35c', depth: 60 }, motion: 'auto' };
+  let motionAsked = false;
+  try { motionAsked = localStorage.getItem('plaz-motion-asked') === 'yes'; } catch {}
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const hex = (c) => '#' + c.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('');
   const blend = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -6818,13 +6862,15 @@
     if (THEMES.some((t) => t[0] === a.theme) || (a.theme === 'custom' && a.custom)) look.theme = a.theme;
     look.finish = a.finish === 'steel' ? 'steel' : 'glass';
     if (a.custom) look.custom = { ...a.custom, colors: [...a.custom.colors] };
+    look.motion = ['on', 'off'].includes(a.motion) ? a.motion : 'auto';
+    applyMotion();
     paint();
     renderThemes();
   }
   async function saveLook() {
     paint();
     renderThemes();
-    const value = { theme: look.theme, finish: look.finish, custom: look.custom };
+    const value = { theme: look.theme, finish: look.finish, custom: look.custom, motion: look.motion };
     try { localStorage.setItem('plaz-look', JSON.stringify(value)); } catch {}
     try {
       await apiJson('/api/settings', 'POST', { appearance: value });
@@ -6970,6 +7016,23 @@
     look.theme = 'custom';
     if (await saveLook()) showToast('Your theme is saved.');
   });
+  $('motionPick').addEventListener('change', () => {
+    look.motion = $('motionPick').value;
+    applyMotion();
+    saveLook();
+  });
+  $('motionYes').addEventListener('click', async () => {
+    look.motion = 'on';
+    applyMotion();
+    if (await saveLook()) showToast('Animations are on. You can change this under Appearance.');
+  });
+  $('motionNo').addEventListener('click', () => {
+    motionAsked = true;
+    try { localStorage.setItem('plaz-motion-asked', 'yes'); } catch {}
+    applyMotion();
+  });
+  calmWindows.addEventListener('change', applyMotion);
+  applyMotion();
   $('finishPick').addEventListener('change', () => {
     look.finish = $('finishPick').value;
     saveLook();
@@ -6995,7 +7058,7 @@
   function countTo(id, value, show) {
     const from = counting.get(id) || 0;
     counting.set(id, value);
-    if (from === value || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (from === value || still()) {
       $(id).textContent = show(value);
       return;
     }

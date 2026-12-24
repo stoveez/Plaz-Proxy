@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createUpdater } from '../src/updater.mjs';
+import { createUpdater, pendingRelease } from '../src/updater.mjs';
 import { closers, json, proxy, provider, root, say, sleep, sse, data, tmp } from './helpers.mjs';
 process.env.CHATFLOWAI_WATCH_MS ??= '0';
 
@@ -238,6 +238,34 @@ test('updates must be newer, signed by the release key and unmodified', async ()
   await assert.rejects(make().download({ ...good, sha256: '0'.repeat(64) }), /damaged or was changed/);
   await assert.rejects(make().download({ ...good, size: 100 }), /damaged or was changed/);
   assert.equal(createUpdater({ version: '2.2.0', channelFile: '', canInstall: () => true, log: () => {} }).info().configured, false);
+});
+
+test('a release without its setup file yet is announced and picked up by itself', async () => {
+  const release = { tag_name: 'v2.3.0', published_at: new Date().toISOString(), assets: [] };
+  let asked = 0;
+  const server = http.createServer((q, s) => {
+    asked++;
+    json(s, 200, release);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  closers.push(() => server.close());
+  const channelFile = path.join(tmp, 'channel-repo.json');
+  fs.writeFileSync(channelFile, JSON.stringify({ repo: 'someone/thing' }));
+  process.env.PLAZ_UPDATE_API = `http://127.0.0.1:${server.address().port}/latest`;
+  const updater = createUpdater({ version: '2.2.0', channelFile, canInstall: () => true, log: () => {}, pendingEvery: 60 });
+  delete process.env.PLAZ_UPDATE_API;
+  let info = await updater.check();
+  assert.deepEqual([info.pending, info.available, info.error], ['2.3.0', null, '']);
+  await assert.rejects(updater.install(), /almost ready/);
+  release.assets.push({ name: 'Plaz-Proxy-Setup.exe', size: 5, digest: `sha256:${'a'.repeat(64)}`, browser_download_url: 'https://github.com/someone/thing/releases/download/v2.3.0/Plaz-Proxy-Setup.exe' });
+  for (let i = 0; i < 40 && !updater.info().available; i++) await new Promise((r) => setTimeout(r, 25));
+  info = updater.info();
+  assert.deepEqual([info.pending, info.available.version], [null, '2.3.0']);
+  const before = asked;
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(asked, before, 'it stops asking once the file is there');
+  assert.equal(pendingRelease({ ...release, assets: [], published_at: '2020-01-01T00:00:00Z' }), '', 'an old release without a setup file is not on its way');
+  assert.equal(pendingRelease({ ...release, assets: [], draft: true }), '');
 });
 
 test('an update that stops early says so instead of installing forever', { skip: process.platform === 'win32' }, async () => {

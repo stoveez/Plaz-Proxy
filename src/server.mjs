@@ -77,7 +77,7 @@ for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('ABDO_')) process.env[`PLAZ_${name.slice(5)}`] ??= value;
 }
 
-const VERSION = '3.1.4';
+const VERSION = '3.1.5';
 
 const DEFAULTS = {
   host: '127.0.0.1',
@@ -896,6 +896,7 @@ function cleanAppearance(value) {
     const depth = Number(value.custom.depth);
     out.custom = { colors: colors.map((c) => c.toLowerCase()), accent: value.custom.accent.toLowerCase(), depth: Number.isFinite(depth) ? Math.min(100, Math.max(0, Math.round(depth))) : 70 };
   }
+  if (['on', 'off'].includes(value.motion)) out.motion = value.motion;
   return out;
 }
 
