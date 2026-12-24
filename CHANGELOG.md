@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.1.6 — Smoother and quicker animations
+- **Animations no longer stutter.** Plaz blurred the background behind every card and redrew parts of Home for each frame, all the time. That is gone, and all movement now runs on the graphics card.
+- **They are also shorter.** Pages change and dropdowns open in roughly half the time.
+- The Appearance page opens faster, because its color wheel is drawn at once.
+- Pop-ups no longer blur the whole window behind them. It gets darker instead.
+
 ## v3.1.5 — Updates show up right away
 - **Check now** notices a new version as soon as it is published. While its setup file is still being made, Plaz says so and offers the update by itself when it is ready. Before, it said you had the latest version.
 - **Animations have their own switch** under **Appearance**. If Windows has "Animation effects" turned off, Plaz asks once if you want them anyway. Before, everything just snapped.

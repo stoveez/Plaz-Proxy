@@ -526,15 +526,13 @@
   .foot a:hover { text-decoration: underline; }
 
   /* ---------- Glass Drawer ---------- */
-  .drawer-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(6px); }
+  .drawer-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.62); }
   .drawer {
     position: fixed; top: 10px; right: 10px; bottom: 10px; z-index: 50;
     width: min(460px, calc(100vw - 20px));
     display: flex; flex-direction: column;
     border-radius: 24px;
-    background: rgba(24, 24, 30, 0.84);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    background: rgba(24, 24, 30, 0.97);
     border: 1px solid rgba(255, 255, 255, 0.22);
     box-shadow: -20px 12px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.24);
     overflow: hidden;
@@ -573,15 +571,13 @@
   .drawer-missing { color: var(--lg-text-2); font-size: 12.5px; }
 
   /* ---------- Glass Modals & Toast ---------- */
-  .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.56); backdrop-filter: blur(10px); }
+  .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.66); }
   .modal {
     position: fixed; z-index: 65; left: 50%; top: 50%; transform: translate(-50%, -50%);
     width: min(740px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
     display: flex; flex-direction: column;
     border-radius: 26px;
-    background: rgba(26, 26, 32, 0.86);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    background: rgba(26, 26, 32, 0.97);
     border: 1px solid rgba(255, 255, 255, 0.24);
     box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.28);
     overflow: hidden;
@@ -957,7 +953,7 @@
   .rail .brand { padding: 0 8px 16px; }
   .nav { position: relative; display: flex; flex-direction: column; gap: 2px; }
   .nav-drop {
-    position: absolute; left: 0; right: 0; top: 0; height: 46px; border-radius: 15px; pointer-events: none; will-change: transform, height;
+    position: absolute; left: 0; right: 0; top: 0; height: 46px; border-radius: 15px; pointer-events: none; transform-origin: 50% 0; will-change: transform;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.08)) padding-box, linear-gradient(100deg, color-mix(in srgb, var(--accent) 52%, #171a22), color-mix(in srgb, var(--t2) 26%, #12151d)) padding-box, linear-gradient(100deg, white, color-mix(in srgb, var(--accent-text) 70%, transparent) 40%, color-mix(in srgb, var(--t2) 45%, transparent)) border-box;
     border: 1px solid transparent;
     box-shadow: 0 0 24px -2px color-mix(in srgb, var(--accent) 55%, transparent), 0 8px 20px -8px rgba(0, 0, 0, 0.7);
@@ -1064,7 +1060,7 @@
     }
     .guard-select::picker-icon {
       content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 37px; border-radius: 0 10px 10px 0;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2 8 10.200l4-4'/%3E%3C/svg%3E") right 9px center / 16px no-repeat, linear-gradient(90deg, transparent, #0c0e14 34%); transition: scale 0.45s cubic-bezier(0.3, 0.9, 0.3, 1);
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2 8 10.200l4-4'/%3E%3C/svg%3E") right 9px center / 16px no-repeat, linear-gradient(90deg, transparent, #0c0e14 34%); transition: scale 0.24s cubic-bezier(0.3, 0.9, 0.3, 1);
     }
     .guard-select:open::picker-icon { scale: 1 -1; }
     .guard-select::picker(select) {
@@ -1072,18 +1068,16 @@
       border: 1px solid transparent; border-radius: 15px; color: #ffffff;
       background: linear-gradient(155deg, color-mix(in srgb, var(--t1) 27%, #12151d), #0d0f16 52%, color-mix(in srgb, var(--t2) 19%, #0d0f16)) padding-box, linear-gradient(155deg, color-mix(in srgb, var(--accent-text) 75%, transparent), rgba(255, 255, 255, 0.12) 45%, color-mix(in srgb, var(--t2) 62%, transparent)) border-box;
       box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
-      opacity: 0; transform: translateY(-16px) scale(0.94); transform-origin: 50% 0; clip-path: inset(0 -60px 100% -60px round 15px);
-      transition: opacity 0.32s ease-in, transform 0.36s cubic-bezier(0.5, 0, 0.6, 0.4), clip-path 0.36s cubic-bezier(0.5, 0, 0.5, 1), overlay 0.36s allow-discrete, display 0.36s allow-discrete;
+      opacity: 0; transform: translateY(-10px) scale(0.98, 0.6); transform-origin: 50% 0; will-change: transform, opacity;
+      transition: opacity 0.16s ease-in, transform 0.18s cubic-bezier(0.5, 0, 0.8, 0.5), overlay 0.18s allow-discrete, display 0.18s allow-discrete;
     }
     .guard-select:open::picker(select) {
-      opacity: 1; transform: none; clip-path: inset(0 -60px -70px -60px round 15px);
-      transition: opacity 0.22s ease-out, transform 0.62s linear(0, 0.2 7%, 0.62 19%, 0.92 31%, 1.035 43%, 1.045 51%, 1.012 68%, 0.998 82%, 1), clip-path 0.5s cubic-bezier(0.25, 0.7, 0.2, 1), overlay 0.6s allow-discrete, display 0.6s allow-discrete;
+      opacity: 1; transform: none;
+      transition: opacity 0.12s ease-out, transform 0.34s linear(0, 0.2 7%, 0.62 19%, 0.92 31%, 1.035 43%, 1.045 51%, 1.012 68%, 0.998 82%, 1), overlay 0.34s allow-discrete, display 0.34s allow-discrete;
     }
-    .guard-select[data-up]:not(:open)::picker(select) { transform: translateY(16px) scale(0.94); transform-origin: 50% 100%; clip-path: inset(100% -60px 0 -60px round 15px); }
-    .guard-select[data-up]:open::picker(select) { transform-origin: 50% 100%; clip-path: inset(-70px -60px -70px -60px round 15px); }
-    .guard-select[data-up]:open option { animation-name: optionUp; }
-    @keyframes optionUp { from { opacity: 0; transform: translateY(16px); } }
-    @starting-style { .guard-select:open::picker(select) { opacity: 0; transform: translateY(-16px) scale(0.94); clip-path: inset(0 -60px 100% -60px round 15px); } .guard-select[data-up]:open::picker(select) { transform: translateY(16px) scale(0.94); clip-path: inset(100% -60px 0 -60px round 15px); } }
+    .guard-select[data-up]::picker(select) { transform-origin: 50% 100%; }
+    .guard-select[data-up]:not(:open)::picker(select) { transform: translateY(10px) scale(0.98, 0.6); }
+    @starting-style { .guard-select:open::picker(select) { opacity: 0; transform: translateY(-10px) scale(0.98, 0.6); } .guard-select[data-up]:open::picker(select) { transform: translateY(10px) scale(0.98, 0.6); } }
     .guard-select option {
       display: flex; align-items: center; gap: 12px; min-height: 0; padding: 8px 10px 8px 12px; border-radius: 10px; background: none; font-size: 13px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; cursor: pointer; transition: background 0.16s, translate 0.2s;
     }
@@ -1093,8 +1087,8 @@
     .guard-select option:checked:hover, .guard-select option:checked:focus-visible { background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 44%, transparent), color-mix(in srgb, var(--t2) 16%, transparent)); }
     .guard-select option:disabled { opacity: 0.45; cursor: default; }
     .guard-select option::checkmark { content: ''; order: 1; flex: none; width: 15px; height: 15px; margin-left: auto; background: var(--accent-text); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.500 8.500 3 3 6-7'/%3E%3C/svg%3E") center / 15px no-repeat; }
-    .guard-select:open option:nth-child(-n + 9) { animation: optionIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(40ms + sibling-index() * 38ms); }
-    @keyframes optionIn { from { opacity: 0; transform: translateY(-16px); } }
+    .guard-select:open option:nth-child(-n + 9) { animation: optionIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(sibling-index() * 16ms); }
+    @keyframes optionIn { from { opacity: 0; transform: translateY(-9px); } }
   }
 
   /* ---------- Home ---------- */
@@ -1300,7 +1294,6 @@
   .rail-hide:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); }
   .rail-hide:focus-visible { outline: 2px solid var(--accent-text); }
   .rail-hide svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  @property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
   .flow-panel { --f1: color-mix(in srgb, var(--t1) 62%, white); --f2: color-mix(in srgb, var(--t2) 62%, white); --f3: var(--accent-text); }
   .flow-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
   .flow-meter { min-width: 158px; }
@@ -1321,15 +1314,9 @@
   .flow .lead .glow { opacity: 0.15; }
   .flow .on .wire { stroke-width: 2.2; opacity: 1; }
   .flow .on .glow { stroke-width: 12; opacity: 0.24; }
-  .flow .spark { stroke-linecap: round; stroke-dasharray: 9 91; stroke-dashoffset: 9; }
-  .flow .spark.halo { stroke-width: 7; opacity: 0.38; }
-  .flow .spark.core { stroke: white; stroke-width: 2.6; }
-  .flow .spark.idle { stroke-dasharray: 5 195; stroke-width: 2.4; stroke: white; opacity: 0.55; animation: glint 7s linear infinite; }
-  .flow .spark.go { animation: spark 1.15s linear infinite; }
-  .flow .spark.back { animation: spark 1.9s linear infinite reverse; }
-  .flow .right .spark { animation-delay: var(--hop, 0s); }
-  @keyframes spark { from { stroke-dashoffset: 9; } to { stroke-dashoffset: -91; } }
-  @keyframes glint { from { stroke-dashoffset: 5; } to { stroke-dashoffset: -195; } }
+  .flow-spark { position: absolute; left: 0; top: 0; z-index: 1; width: 22px; height: 6px; margin: -3px 0 0 -11px; border-radius: 6px; pointer-events: none; opacity: 0; will-change: transform; background: linear-gradient(90deg, transparent, var(--f3) 45%, white); }
+  .flow-spark.back { width: 14px; height: 5px; margin: -2.5px 0 0 -7px; background: linear-gradient(90deg, transparent, var(--f2)); }
+  .flow-spark.idle { width: 16px; height: 4px; margin: -2px 0 0 -8px; }
   .flow .port { fill: #0b0d14; stroke-width: 2; }
   .flow .on .port { fill: white; }
   .flow.fresh .wire { stroke-dasharray: 100; animation: draw 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
@@ -1344,13 +1331,15 @@
   .flow li.quiet .flow-name { color: rgba(255, 255, 255, 0.76); }
   .flow li.lead { background: linear-gradient(100deg, color-mix(in srgb, var(--t2) 24%, #10131b), #0d1017) padding-box, linear-gradient(100deg, var(--f3), color-mix(in srgb, var(--f2) 34%, transparent)) border-box; }
   .flow li.lead small { color: var(--accent-text); }
-  .flow li.on { background: linear-gradient(100deg, color-mix(in srgb, var(--t1) 30%, #10131b), color-mix(in srgb, var(--t2) 18%, #0d1017)) padding-box, conic-gradient(from var(--turn), var(--f1), var(--f3), white, var(--f2), var(--f1)) border-box; animation: turn 3.2s linear infinite; }
+  .flow li.on { background: linear-gradient(100deg, color-mix(in srgb, var(--t1) 30%, #10131b), color-mix(in srgb, var(--t2) 18%, #0d1017)) padding-box, linear-gradient(100deg, white, var(--f3) 45%, var(--f2)) border-box; }
+  .flow li.on::after { content: ''; position: absolute; inset: -1px; border-radius: 13px; pointer-events: none; box-shadow: 0 0 18px color-mix(in srgb, var(--f3) 60%, transparent); will-change: opacity; animation: breathe 1.6s ease-in-out infinite alternate; }
+  @keyframes breathe { from { opacity: 0.15; } to { opacity: 0.9; } }
   .flow li.on small { color: white; }
   .flow li.warn small { color: #ffd17a; }
-  @keyframes turn { to { --turn: 360deg; } }
+  @keyframes turn { to { transform: rotate(360deg); } }
   .flow-hub { position: relative; display: grid; place-content: center; justify-items: center; width: 104px; height: 104px; border-radius: 50%; font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1.1; color: white; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }
   .flow-hub small { font-family: var(--font-text); font-size: 11px; font-weight: 500; opacity: 0.92; }
-  .flow-hub::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 50%; background: conic-gradient(from var(--turn), var(--f1), color-mix(in srgb, var(--t3) 70%, #0b0d14) 24%, var(--f2) 46%, color-mix(in srgb, var(--t1) 60%, #0b0d14) 70%, var(--f3) 88%, var(--f1)); box-shadow: 0 0 34px color-mix(in srgb, var(--t2) 46%, transparent); animation: turn 14s linear infinite; }
+  .flow-hub::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 50%; background: conic-gradient(var(--f1), color-mix(in srgb, var(--t3) 70%, #0b0d14) 24%, var(--f2) 46%, color-mix(in srgb, var(--t1) 60%, #0b0d14) 70%, var(--f3) 88%, var(--f1)); box-shadow: 0 0 34px color-mix(in srgb, var(--t2) 46%, transparent); will-change: transform; animation: turn 14s linear infinite; }
   .flow-hub::after { content: ''; position: absolute; z-index: -1; inset: 4px; border-radius: 50%; background: radial-gradient(circle at 34% 24%, rgba(255, 255, 255, 0.42), transparent 34%), radial-gradient(circle at 50% 118%, color-mix(in srgb, var(--f2) 72%, transparent), transparent 62%), color-mix(in srgb, var(--t1) 34%, #0a0c13); }
   .flow.busy .flow-hub::before { animation-duration: 2.6s; box-shadow: 0 0 52px color-mix(in srgb, var(--f2) 62%, transparent); }
   .flow-ring { position: absolute; z-index: -2; inset: 0; border-radius: 50%; border: 1.5px solid var(--f3); opacity: 0; }
@@ -1410,9 +1399,9 @@
   }
   @media (max-width: 760px) { .flow { grid-template-columns: minmax(0, 1fr); gap: 20px; } .flow svg { display: none; } .flow-hub { width: 84px; height: 84px; justify-self: center; font-size: 16px; } .flow-hub i { position: absolute; z-index: -2; left: 50%; width: 2px; height: 24px; background: linear-gradient(var(--f1), var(--f2)); } .flow-hub i:first-of-type { bottom: 100%; } .flow-hub i:last-of-type { top: 100%; } .head-row { grid-template-columns: 1fr; } .model-tags { max-width: 150px; } }
 
+  .page .panel, .page .kpi, .page .glass, .page .btn, .rail, .status-rail, .req-table th { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   [data-still] *, [data-still] *::before, [data-still] *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   [data-still] .ambient { animation: none !important; }
-  [data-still] .flow .spark { display: none; }
   [data-still] .guard-select::picker(select), [data-still] .guard-select::picker-icon { transition: none; }
 </style>
 </head>
@@ -1422,7 +1411,7 @@
   <aside class="rail">
     <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
           <path d="M4 12h4.5l2.5-5 3 10 2.5-5H20" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.1.5</span></p></div></div>
+        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.1.6</span></p></div></div>
     <nav class="nav" aria-label="Main"><span class="nav-drop" id="navDrop" aria-hidden="true"></span>
       <button class="nav-item" type="button" data-page="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg><span>Home</span><span class="nav-count" id="nav-home"></span></button>
       <button class="nav-item" type="button" data-page="providers" title="Providers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14M8 7.5v0M16 12v0M10 16.5v0"/></svg><span>Providers</span><span class="nav-count" id="nav-providers"></span></button>
@@ -6186,7 +6175,9 @@
     return look.motion === 'off' || (look.motion !== 'on' && calmWindows.matches);
   }
   function applyMotion() {
+    const was = document.documentElement.hasAttribute('data-still');
     document.documentElement.toggleAttribute('data-still', still());
+    if (was !== still()) window.dispatchEvent(new Event('resize'));
     $('motionPick').value = look.motion;
     $('motionBar').hidden = look.motion !== 'auto' || !calmWindows.matches || motionAsked;
   }
@@ -6194,28 +6185,26 @@
   function glideTo(top) {
     const drop = $('navDrop');
     if (drop.style.transform === 'translateY(' + top + 'px)') return;
-    const style = getComputedStyle(drop);
-    const from = style.transform === 'none' ? 0 : new DOMMatrix(style.transform).m42;
-    const tall = parseFloat(style.height) || 46;
+    const now = getComputedStyle(drop).transform;
+    const { m42: from, m22: tall } = new DOMMatrix(now === 'none' ? '' : now);
     const first = !drop.style.transform;
     drop.style.transform = 'translateY(' + top + 'px)';
     if (first || still() || !drop.offsetParent || Math.abs(from - top) < 1) return;
     if (glide) glide.cancel();
     const far = Math.abs(top - from);
-    const reach = Math.min(far * 0.55, 90);
-    const down = top > from;
-    const at = (y, height) => ({ transform: 'translateY(' + y + 'px)', height: height + 'px' });
+    const reach = Math.min(far * 0.45, 60);
+    const at = (y, size) => ({ transform: 'translateY(' + y + 'px) scaleY(' + size + ')' });
     glide = drop.animate([
-      Object.assign(at(from, tall), { easing: 'cubic-bezier(0.5, 0, 0.7, 0.6)' }),
-      Object.assign(at(down ? from + (far - reach) * 0.55 : from - (far - reach) * 0.55 - reach, 46 + reach), { offset: 0.42, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }),
-      at(top, 46),
-    ], { duration: Math.min(820, 520 + far * 0.6) });
+      Object.assign(at(from, tall), { easing: 'cubic-bezier(0.4, 0, 0.8, 0.7)' }),
+      Object.assign(at(top > from ? from + (far - reach) * 0.55 : from - (far - reach) * 0.55 - reach, 1 + reach / 46), { offset: 0.36, easing: 'cubic-bezier(0.15, 0.7, 0.2, 1)' }),
+      at(top, 1),
+    ], { duration: Math.min(420, 280 + far * 0.3) });
   }
   function slideIn(section, way) {
     if (still()) return;
     const parts = [...section.children].flatMap((n) => (n.classList.contains('stack') ? [...n.children] : [n])).slice(0, 14);
     let shown = 0;
-    parts.forEach((n) => n.animate([{ opacity: 0, translate: '0 ' + way * 70 + 'px', scale: 0.975 }, { opacity: 1, offset: 0.6 }, { opacity: 1, translate: '0 0', scale: 1 }], { duration: 640, delay: Math.min(6, n.offsetParent ? shown++ : shown) * 65, easing: 'cubic-bezier(0.16, 0.84, 0.24, 1)', fill: 'backwards' }));
+    parts.forEach((n) => n.animate([{ opacity: 0, transform: 'translateY(' + way * 44 + 'px)' }, { opacity: 1, offset: 0.5 }, { opacity: 1, transform: 'none' }], { duration: 360, delay: Math.min(5, n.offsetParent ? shown++ : shown) * 28, easing: 'cubic-bezier(0.16, 0.84, 0.24, 1)', fill: 'backwards' }));
   }
   for (const kind of ['pointerdown', 'keydown']) document.addEventListener(kind, (e) => {
     const pick = e.target instanceof HTMLSelectElement && e.target.classList.contains('guard-select') ? e.target : null;
@@ -6239,11 +6228,11 @@
     markPage(next);
     const way = Math.sign(PAGES.indexOf(next) - PAGES.indexOf(page));
     const old = $('page-' + page);
-    const out = old.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 ' + way * -34 + 'px' }], { duration: 170, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)', fill: 'forwards' });
+    const out = old.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(' + way * -22 + 'px)' }], { duration: 90, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)', fill: 'forwards' });
     setTimeout(() => {
       if (turn === leaving) showPage(next, true);
       out.cancel();
-    }, 170);
+    }, 90);
   }
   function showPage(next, focus) {
     leaving++;
@@ -6959,15 +6948,15 @@
     canvas.dataset.drawn = '1';
     const g = canvas.getContext('2d');
     const size = canvas.width, mid = size / 2;
-    const img = g.createImageData(size, size);
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const dx = x - mid, dy = mid - y;
-        const [r, gr, b] = fromHsv(((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360, Math.min(1, Math.hypot(dx, dy) / mid), 1);
-        img.data.set([r, gr, b, 255], (y * size + x) * 4);
-      }
+    const hue = g.createConicGradient(0, mid, mid);
+    for (let i = 0; i <= 6; i++) hue.addColorStop(i / 6, 'hsl(' + ((360 - i * 60) % 360) + ' 100% 50%)');
+    const white = g.createRadialGradient(mid, mid, 0, mid, mid, mid);
+    white.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    white.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    for (const paint of [hue, white]) {
+      g.fillStyle = paint;
+      g.fillRect(0, 0, size, size);
     }
-    g.putImageData(img, 0, 0);
   }
   function wheelTo(e) {
     const box = $('wheel').getBoundingClientRect();
@@ -7156,10 +7145,29 @@
       const d = 'M' + x1 + ' ' + y1 + 'C' + mid + ' ' + y1 + ' ' + mid + ' ' + (y2 + flat) + ' ' + x2 + ' ' + (y2 + flat);
       const line = (cls) => svgEl('path', { d, class: cls, pathLength: 100, stroke });
       g.append(line('glow'), line('wire'));
-      if (state === 'on') g.append(line('spark halo go'), line('spark core go'), line('spark halo back'));
-      else if (state === 'lead') g.append(line('spark idle'));
       g.append(svgEl('circle', { class: 'port', r: 3.5, cx: side === 'left' ? x1 : x2, cy: side === 'left' ? y1 : y2, stroke }));
       lines.append(g);
+      if (still() || state === 'soft') return;
+      const track = g.querySelector('.wire');
+      const long = track.getTotalLength();
+      const stops = Array.from({ length: 13 }, (_, i) => {
+        const here = track.getPointAtLength((long * i) / 12);
+        const near = [track.getPointAtLength(Math.max(0, (long * i) / 12 - 1)), track.getPointAtLength(Math.min(long, (long * i) / 12 + 1))];
+        return [here.x, here.y, Math.atan2(near[1].y - near[0].y, near[1].x - near[0].x)];
+      });
+      const send = (cls, duration, delay, rest) => {
+        const spark = el('span', 'flow-spark ' + cls);
+        const way = cls.includes('back') ? [...stops].reverse().map(([x, y, turn]) => [x, y, turn + Math.PI]) : stops;
+        const frames = way.map(([x, y, turn], i) => ({ transform: 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) rotate(' + turn.toFixed(3) + 'rad)', opacity: i === 0 || i === 12 ? 0 : 1, offset: (i / 12) * (1 - rest) }));
+        if (rest) frames.push(Object.assign({}, frames[12], { offset: 1 }));
+        host.append(spark);
+        spark.animate(frames, { duration, delay, iterations: Infinity });
+      };
+      if (state === 'on') {
+        send('go', 900, order * 120, 0);
+        send('go', 900, order * 120 + 450, 0);
+        send('back', 1500, order * 160 + 300, 0);
+      } else send('idle', 7000, order * 500, 0.75);
     };
     apps.forEach((a, i) => { const [, x, y] = at(left.children[i]); wire('left', x + 6, y, hubLeft + 1, middle, a.busy ? 'on' : 'lead', i); });
     providers.forEach((p, i) => { if (!linked(p)) return; const [x, , y] = at(right.children[i]); wire('right', hubRight - 1, middle, x - 6, y, p.busy ? 'on' : p.main ? 'lead' : 'soft', i); });
@@ -7169,7 +7177,14 @@
       setTimeout(() => host.classList.remove('fresh'), 1000);
     }
   }
-  window.addEventListener('resize', () => { drawn.delete('flow'); if (page === 'home' && live.data) renderFlow(live.data); });
+  let flowTurn = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(flowTurn);
+    flowTurn = requestAnimationFrame(() => {
+      drawn.delete('flow');
+      if (page === 'home' && live.data) renderFlow(live.data);
+    });
+  });
   function renderChats(j) {
     $('chatsPanel').hidden = !j.chats.length;
     if (unchanged('chatList', j.chats.map((c) => [c.at, c.tokens]))) return;
