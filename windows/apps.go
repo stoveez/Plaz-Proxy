@@ -40,6 +40,8 @@ var (
 	processImageName = kernel32.NewProc("QueryFullProcessImageNameW")
 	storeApp         = regexp.MustCompile(`(?i)^(.*\\WindowsApps\\([^_\\]+)_[^\\]*__([a-z0-9]+))\\`)
 	manifestApp      = regexp.MustCompile(`<Application\b[^>]*\bId="([^"]+)"`)
+	codexEngine      = regexp.MustCompile(`(?i)\\OpenAI\\Codex\\bin\\`)
+	codexPackage     = regexp.MustCompile(`(?i)\\WindowsApps\\OpenAI\.Codex[^\\]*\\`)
 )
 
 const (
@@ -47,7 +49,7 @@ const (
 	terminate     = 0x0001
 	synchronize   = 0x00100000
 	subsystemGui  = 2
-	stopWait      = 8000
+	stopWait      = 5000
 	noPermission  = "Plaz isn’t allowed to restart it. Close it and open it again."
 	couldNotStart = "It was closed but could not be opened again. Open it from the Start menu."
 )
@@ -56,7 +58,7 @@ func hasWindow(path string) bool {
 	file, err := pe.Open(path)
 	if err != nil {
 		lower := strings.ToLower(path)
-		return strings.Contains(lower, `\anthropicclaude\`) || strings.Contains(lower, `\windowsapps\claude_`)
+		return strings.HasSuffix(lower, `\chatgpt.exe`) || strings.Contains(lower, `\anthropicclaude\`) || strings.Contains(lower, `\windowsapps\claude_`)
 	}
 	defer file.Close()
 	switch header := file.OptionalHeader.(type) {
@@ -86,8 +88,16 @@ func processDetails(pid uint32) (string, int64) {
 	return syscall.UTF16ToString(buf[:size]), created.Nanoseconds() / int64(time.Millisecond)
 }
 
-func runningApps() []openApp {
-	names := map[string]bool{"codex.exe": true, "opencode.exe": true, "claude.exe": true}
+func isCodexApp(path string) bool {
+	if codexPackage.MatchString(path) {
+		return true
+	}
+	_, err := os.Stat(filepath.Join(filepath.Dir(path), "resources", "codex.exe"))
+	return err == nil
+}
+
+func allApps() []openApp {
+	names := map[string]bool{"codex.exe": true, "chatgpt.exe": true, "opencode.exe": true, "claude.exe": true}
 	found := []openApp{}
 	snapshot, _, _ := createSnapshot.Call(2, 0)
 	if snapshot == 0 || snapshot == ^uintptr(0) {
@@ -106,14 +116,25 @@ func runningApps() []openApp {
 			continue
 		}
 		app := openApp{App: strings.TrimSuffix(name, ".exe"), Gui: hasWindow(path), Started: started, pid: entry.pid, path: path}
+		if app.App == "chatgpt" {
+			if !isCodexApp(path) {
+				continue
+			}
+			app.App = "codex"
+		}
 		if app.App == "claude" && app.Gui {
 			app.App = "desktop"
 		}
 		found = append(found, app)
 	}
+	return found
+}
+
+func runningApps() []openApp {
+	found := allApps()
 	kept := []openApp{}
 	for _, app := range found {
-		helper := false
+		helper := !app.Gui && codexEngine.MatchString(app.path)
 		for _, other := range found {
 			helper = helper || (!app.Gui && other.Gui && inside(app.path, filepath.Dir(other.path)))
 		}
@@ -133,15 +154,13 @@ func launchTarget(path string) string {
 	if store == nil {
 		return path
 	}
-	manifest, err := os.ReadFile(filepath.Join(store[1], "AppxManifest.xml"))
-	if err != nil {
-		return ""
+	name := "App"
+	if manifest, err := os.ReadFile(filepath.Join(store[1], "AppxManifest.xml")); err == nil {
+		if id := manifestApp.FindSubmatch(manifest); id != nil {
+			name = string(id[1])
+		}
 	}
-	id := manifestApp.FindSubmatch(manifest)
-	if id == nil {
-		return ""
-	}
-	return `shell:AppsFolder\` + store[2] + "_" + store[3] + "!" + string(id[1])
+	return `shell:AppsFolder\` + store[2] + "_" + store[3] + "!" + name
 }
 
 func stopProcess(pid uint32) error {
@@ -171,21 +190,37 @@ func restartApp(id string) error {
 		return errors.New("That app is not open.")
 	}
 	target := launchTarget(first.path)
-	if target == "" {
-		return errors.New("Plaz can’t open this app again by itself. Close it and open it again.")
-	}
 	if err := stopProcess(first.pid); err != nil {
 		return errors.New(noPermission)
 	}
-	time.Sleep(300 * time.Millisecond)
-	for _, app := range runningApps() {
-		if app.Gui && strings.EqualFold(app.path, first.path) {
-			stopProcess(app.pid)
+	partOf := func(app openApp) bool {
+		return strings.EqualFold(app.path, first.path) || (!app.Gui && inside(app.path, filepath.Dir(first.path))) || (id == "codex" && codexEngine.MatchString(app.path))
+	}
+	for i := 0; i < 25; i++ {
+		left := 0
+		for _, app := range allApps() {
+			if partOf(app) {
+				left++
+				stopProcess(app.pid)
+			}
+		}
+		if left == 0 {
+			break
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	for try := 0; try < 2; try++ {
+		if ok, _, _ := shellExecute.Call(0, ptr(text("open")), ptr(text(target)), 0, 0, 1); ok <= 32 {
+			continue
+		}
+		for i := 0; i < 25; i++ {
+			time.Sleep(200 * time.Millisecond)
+			for _, app := range runningApps() {
+				if app.App == id && app.Gui {
+					return nil
+				}
+			}
 		}
 	}
-	time.Sleep(700 * time.Millisecond)
-	if ok, _, _ := shellExecute.Call(0, ptr(text("open")), ptr(text(target)), 0, 0, 1); ok <= 32 {
-		return errors.New(couldNotStart)
-	}
-	return nil
+	return errors.New(couldNotStart)
 }

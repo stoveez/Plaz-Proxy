@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.1.4 — Restart button and a livelier look
+- **Restart** on the **Apps** page closes an open app at once and opens it again, without asking first. It shows for apps with their own window: Codex, OpenCode and Claude Desktop.
+- Plaz now recognizes the Codex app. It runs under the name ChatGPT, so Plaz couldn't see it and couldn't restart it. A Codex in a terminal is left alone.
+- **Right now** on Home has a new look: a glowing core, gradient cards and light that travels along the lines while requests are running. It shows which model is being asked, and follows your theme.
+- **Dropdowns** have a new arrow, a gradient menu and open and close smoothly.
+- **Changing pages** is animated. The highlight in the menu glides to the new page and the page slides in.
+- With "Animation effects" turned off in Windows, all of this stays still.
+
 ## v3.1.3 — Clearer model menu in Codex
 - With more than one provider, Codex's menu only shows models with their provider's name. The extra entry without a name is gone, and so you pick the provider in Codex. Restart Codex once after this update.
 - Your saved model in Codex moves to the provider that is in use in Plaz. Older chats keep working.

@@ -10,7 +10,7 @@
   <img alt="Discord" src="https://img.shields.io/badge/Discord-%40plazisthechosen.-5865F2?style=for-the-badge&logo=discord&logoColor=white" />
 </p>
 
-**Plaz Proxy v3.1.3**  
+**Plaz Proxy v3.1.4**  
 Keeps AI apps working when a provider is overloaded, and stops providers from quietly giving you a cheaper model.
 
 > **[Download Plaz-Proxy-Setup.exe](https://github.com/stoveez/Plaz-Proxy/releases/latest)**
@@ -78,7 +78,7 @@ The **Persistent** effort uses the highest level your provider accepts: max, xhi
 
 To keep Codex's own list, turn off **Show my models in Codex** on the **Apps** page.
 
-Restart Codex after connecting, and after changes to your providers, names or blocked models. Plaz keeps the list up to date in `plaz-models.json`, next to Codex's own settings, and removes it when you disconnect. The Codex card on the **Apps** page says how many models are in it. This needs Codex 0.160 or newer.
+Restart Codex after connecting, and after changes to your providers, names or blocked models. The **Restart** button on its card does that at once, and stops what Codex is working on. Plaz keeps the list up to date in `plaz-models.json`, next to Codex's own settings, and removes it when you disconnect. The Codex card on the **Apps** page says how many models are in it. This needs Codex 0.160 or newer.
 
 ### Any app with any provider
 
@@ -315,7 +315,7 @@ Installed copies look for a new version once a day at the [GitHub releases](http
 To publish a version, raise it in `package.json`, `src/server.mjs`, `public/dashboard.html` and `tests/proxy.test.mjs`, describe it in `CHANGELOG.md`, and push a tag:
 
 ```bash
-git tag v3.1.3 && git push origin v3.1.3
+git tag v3.1.4 && git push origin v3.1.4
 ```
 
 `.github/workflows/release.yml` then builds the installer and creates the release. You can also publish a release with a new tag on the GitHub website, without a file: the installer is built and added within a few minutes. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.

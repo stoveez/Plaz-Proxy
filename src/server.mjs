@@ -77,7 +77,7 @@ for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('ABDO_')) process.env[`PLAZ_${name.slice(5)}`] ??= value;
 }
 
-const VERSION = '3.1.3';
+const VERSION = '3.1.4';
 
 const DEFAULTS = {
   host: '127.0.0.1',

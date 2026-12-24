@@ -338,7 +338,7 @@
   .policy-val.deny { color: #d6d5ff; }
   .policy-val.pass { color: var(--lg-text-3); }
   .mode-api { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--lg-text-2); }
-  .mode-api select { flex: 0 1 230px; min-width: 0; padding: 6px 9px; font-size: 12px; }
+  .mode-api select { flex: 0 1 230px; min-width: 0; padding-block: 6px; font-size: 12px; }
   .mode-stats { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; font-family: var(--mono); font-size: 11px; color: var(--lg-text-2); margin-top: 2px; }
   .mode-stats strong { color: #ffffff; font-weight: 600; }
   .mode-stats .stat-blocked strong { color: #d6d5ff; }
@@ -631,7 +631,7 @@
   .key-foot input:focus { outline: 2px solid var(--accent-text); outline-offset: 1px; }
   .try { overflow: visible; }
   .try-setup { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(200px, 1.6fr) minmax(130px, 0.9fr) minmax(170px, 1.1fr); gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--lg-line); }
-  .try-setup .guard-select, .limit-form .guard-select { width: 100%; padding: 9px 10px; font-size: 13px; }
+  .try-setup .guard-select, .limit-form .guard-select { width: 100%; padding-block: 9px; font-size: 13px; }
   .try-setup .field > *:last-child:not(datalist), .try-setup input, .limit-form .field > *:last-child { box-sizing: border-box; height: 40px; }
   .try-log { display: flex; flex-direction: column; gap: 18px; min-height: 260px; padding: 20px 18px; }
   .try-empty { margin: auto; max-width: 46ch; text-align: center; color: var(--lg-text-2); font-size: 13.5px; line-height: 1.55; }
@@ -797,7 +797,7 @@
   .price-box i { padding-left: 12px; font-style: normal; color: var(--lg-text-2); }
   .field .price-box input[type="text"] { flex: 1; min-width: 0; padding-left: 0; border: 0; background: none; box-shadow: none; }
   .price-box small { flex: none; font-size: 12px; color: var(--lg-text-2); }
-  #priceFor { width: 100%; padding: 9px 10px; font-size: 13px; }
+  #priceFor { width: 100%; padding-block: 9px; font-size: 13px; }
   .price-switch { display: flex; gap: 10px; padding-top: 4px; cursor: pointer; }
   .price-switch input { flex: none; width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--accent); }
   .price-switch b { display: block; font-size: 13.5px; font-weight: 600; color: #ffffff; }
@@ -909,7 +909,7 @@
   @media (max-width: 860px) { .key-row { grid-template-columns: 1fr; } .key-rotate { width: 100%; justify-content: space-between; } .key-rotate b, .key-rotate small { text-align: left; } }
   @media (max-width: 520px) { .key-form { flex-wrap: wrap; } .key-form .field { flex-basis: 100%; } }
   .setup-step { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-  .guard-select { flex: none; max-width: 100%; padding: 7px 10px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; background: #1c1c1e; color: #ffffff; font: inherit; font-size: 12px; }
+  .guard-select { flex: none; max-width: 100%; color: #ffffff; font: inherit; font-size: 12.5px; }
   .app-row { display: flex; flex-wrap: wrap; gap: 8px; }
   .blocked-main .mini-btn { margin-top: 6px; }
   .setup-presets { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -957,29 +957,38 @@
   .rail .brand { padding: 0 8px 16px; }
   .nav { position: relative; display: flex; flex-direction: column; gap: 2px; }
   .nav-drop {
-    position: absolute; left: 0; right: 0; top: 0; height: 42px; border-radius: 13px; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.07) 46%, rgba(255, 255, 255, 0.12)), color-mix(in srgb, var(--accent) 34%, transparent);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -6px 12px -8px rgba(255, 255, 255, 0.45), 0 6px 18px -6px color-mix(in srgb, var(--accent) 60%, #000);
-    transition: transform 320ms cubic-bezier(0.3, 1.35, 0.5, 1);
+    position: absolute; left: 0; right: 0; top: 0; height: 46px; border-radius: 15px; pointer-events: none; will-change: transform, height;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.08)) padding-box, linear-gradient(100deg, color-mix(in srgb, var(--accent) 52%, #171a22), color-mix(in srgb, var(--t2) 26%, #12151d)) padding-box, linear-gradient(100deg, white, color-mix(in srgb, var(--accent-text) 70%, transparent) 40%, color-mix(in srgb, var(--t2) 45%, transparent)) border-box;
+    border: 1px solid transparent;
+    box-shadow: 0 0 24px -2px color-mix(in srgb, var(--accent) 55%, transparent), 0 8px 20px -8px rgba(0, 0, 0, 0.7);
   }
+  .nav-drop::before { content: ''; position: absolute; left: -1px; top: 22%; bottom: 22%; width: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(white, var(--accent-text)); box-shadow: 0 0 10px var(--accent-text); }
   .nav-item {
-    position: relative; display: flex; align-items: center; gap: 11px; height: 42px; padding: 0 12px;
-    border: 0; border-radius: 13px; background: none; color: rgba(240, 242, 248, 0.78);
-    font-family: var(--font-display); font-size: 14.5px; text-align: left; cursor: pointer;
+    position: relative; display: flex; align-items: center; gap: 11px; height: 46px; padding: 0 12px 0 9px;
+    border: 0; border-radius: 15px; background: none; color: rgba(240, 242, 248, 0.78);
+    font-family: var(--font-display); font-size: 14.5px; text-align: left; cursor: pointer; transition: color 0.25s, background 0.25s, box-shadow 0.25s;
   }
-  .nav-item svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .nav-item:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); }
-  .nav-item[aria-current="page"] { color: #ffffff; background: none; }
+  .nav-item svg {
+    box-sizing: border-box; width: 30px; height: 30px; padding: 6px; flex: none; border-radius: 10px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04)); background-size: 220% 220%; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: color 0.3s, scale 0.35s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.35s;
+  }
+  .nav-item::after { content: ''; position: absolute; left: 9px; top: 8px; z-index: 0; width: 30px; height: 30px; border-radius: 10px; opacity: 0; background: linear-gradient(135deg, white, color-mix(in srgb, var(--accent-text) 62%, white) 55%, color-mix(in srgb, var(--t2) 50%, white)); box-shadow: 0 0 16px color-mix(in srgb, var(--accent-text) 60%, transparent); transition: opacity 0.32s; }
+  .nav-item svg { position: relative; z-index: 1; }
+  .nav-item:hover { color: #ffffff; background: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15); }
+  .nav-item:hover svg { scale: 1.07; }
+  .nav-item:active svg { scale: 0.94; }
+  .nav-item[aria-current="page"] { color: #ffffff; background: none; box-shadow: none; }
+  .nav-item[aria-current="page"] svg { color: #0b0d14; background: none; box-shadow: none; }
+  .nav-item[aria-current="page"]::after { opacity: 1; transition-delay: 0.08s; }
   .nav-item:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
-  .nav-count { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: rgba(0, 0, 0, 0.34); font-size: 11.5px; text-align: center; color: #ffffff; }
+  .nav-count { z-index: 2; margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: rgba(0, 0, 0, 0.34); font-size: 11.5px; text-align: center; color: #ffffff; }
   .nav-count:empty { display: none; }
   .nav-item > span:not(.nav-count) { white-space: nowrap; }
   .rail-foot { margin-top: auto; padding: 14px 8px 0; display: grid; gap: 8px; font-size: 12px; color: var(--lg-text-2); }
   .rail-foot .pill { justify-self: start; }
   .rail-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .rail-line .mini-btn { padding: 3px 9px; }
-  .main { min-width: 0; padding: 24px 28px 40px; }
+  .main { min-width: 0; padding: 24px 28px 40px; overflow: clip; }
   .page { max-width: 1500px; margin: 0 auto; }
   .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin: 2px 0 20px; }
   .page-head h2 { margin: 0; font-family: var(--font-display); font-size: 30px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.12; color: #ffffff; }
@@ -1033,8 +1042,53 @@
   }
   .btn.btn-accent:hover, .mini-btn.use:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 66%, white), color-mix(in srgb, var(--accent) 90%, white) 52%, var(--accent)); }
   .btn.btn-accent::before { content: none; }
-  .guard-select, .field input[type="text"], .field input[type="url"], .field input[type="password"], .field textarea { background-color: rgba(8, 9, 12, 0.62); }
+  .field input[type="text"], .field input[type="url"], .field input[type="password"], .field textarea { background-color: rgba(8, 9, 12, 0.62); }
+  .guard-select {
+    appearance: none; cursor: pointer; border: 1px solid transparent; border-radius: 11px; padding: 7px 32px 7px 13px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2 8 10.200l4-4'/%3E%3C/svg%3E") right 9px center / 16px no-repeat padding-box, linear-gradient(110deg, color-mix(in srgb, var(--t2) 13%, #12151d), #0c0e14) padding-box, linear-gradient(110deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.13)) border-box;
+    transition: box-shadow 0.25s, filter 0.25s;
+  }
   .guard-select option { background: #17181c; color: #ffffff; }
+  .guard-select:hover:not(:disabled) { filter: brightness(1.18); }
+  .guard-select:disabled { cursor: default; opacity: 0.55; }
+  h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    .guard-select, .guard-select::picker(select) { appearance: base-select; }
+    .guard-select {
+      position: relative; display: inline-flex; align-items: center; justify-content: flex-start; min-width: 96px; padding: 8px 34px 6px 13px; line-height: 1.35; white-space: nowrap; overflow: hidden;
+      background: linear-gradient(110deg, color-mix(in srgb, var(--t2) 13%, #12151d), #0c0e14) padding-box, linear-gradient(110deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.13)) border-box;
+    }
+    .guard-select:open {
+      background: linear-gradient(110deg, color-mix(in srgb, var(--t2) 24%, #12151d), #0c0e14) padding-box, linear-gradient(110deg, var(--accent-text), color-mix(in srgb, var(--t2) 60%, white)) border-box;
+      box-shadow: 0 0 18px color-mix(in srgb, var(--t2) 34%, transparent);
+    }
+    .guard-select::picker-icon {
+      content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 37px; border-radius: 0 10px 10px 0;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2 8 10.200l4-4'/%3E%3C/svg%3E") right 9px center / 16px no-repeat, linear-gradient(90deg, transparent, #0c0e14 34%); transition: scale 0.32s cubic-bezier(0.3, 0.9, 0.3, 1);
+    }
+    .guard-select:open::picker-icon { scale: 1 -1; }
+    .guard-select::picker(select) {
+      box-sizing: border-box; margin: 7px 0; padding: 6px; max-width: min(440px, 92vw); max-height: min(330px, 60vh); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+      border: 1px solid transparent; border-radius: 15px; color: #ffffff;
+      background: linear-gradient(155deg, color-mix(in srgb, var(--t1) 27%, #12151d), #0d0f16 52%, color-mix(in srgb, var(--t2) 19%, #0d0f16)) padding-box, linear-gradient(155deg, color-mix(in srgb, var(--accent-text) 75%, transparent), rgba(255, 255, 255, 0.12) 45%, color-mix(in srgb, var(--t2) 62%, transparent)) border-box;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+      opacity: 0; transform: translateY(-8px) scale(0.97); transform-origin: 50% 0; clip-path: inset(0 -60px 100% -60px round 15px);
+      transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.25, 1), clip-path 0.3s cubic-bezier(0.2, 0.9, 0.25, 1), overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+    }
+    .guard-select:open::picker(select) { opacity: 1; transform: none; clip-path: inset(0 -60px -70px -60px round 15px); }
+    @starting-style { .guard-select:open::picker(select) { opacity: 0; transform: translateY(-8px) scale(0.97); clip-path: inset(0 -60px 100% -60px round 15px); } }
+    .guard-select option {
+      display: flex; align-items: center; gap: 12px; min-height: 0; padding: 8px 10px 8px 12px; border-radius: 10px; background: none; font-size: 13px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; cursor: pointer; transition: background 0.16s, translate 0.2s;
+    }
+    .guard-select option + option { margin-top: 2px; }
+    .guard-select option:hover, .guard-select option:focus-visible { outline: none; background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 34%, transparent), color-mix(in srgb, var(--t2) 14%, transparent)); translate: 2px 0; }
+    .guard-select option:checked { background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 24%, transparent), transparent); font-weight: 600; }
+    .guard-select option:checked:hover, .guard-select option:checked:focus-visible { background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 44%, transparent), color-mix(in srgb, var(--t2) 16%, transparent)); }
+    .guard-select option:disabled { opacity: 0.45; cursor: default; }
+    .guard-select option::checkmark { content: ''; order: 1; flex: none; width: 15px; height: 15px; margin-left: auto; background: var(--accent-text); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.500 8.500 3 3 6-7'/%3E%3C/svg%3E") center / 15px no-repeat; }
+    .guard-select:open option:nth-child(-n + 9) { animation: optionIn 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; animation-delay: calc(sibling-index() * 22ms); }
+    @keyframes optionIn { from { opacity: 0; transform: translateY(-7px); } }
+  }
 
   /* ---------- Home ---------- */
   .now { --tone: #8b8f99; padding: 0; overflow: hidden; }
@@ -1070,7 +1124,7 @@
   .now-detail { margin: 5px 0 0; font-size: 13.5px; color: var(--lg-text-2); max-width: 62ch; }
   .now-pick { display: grid; gap: 6px; max-width: 380px; }
   .now-pick label { font-size: 13px; color: var(--lg-text-2); }
-  .now-pick select { width: 100%; font-size: 14.5px; padding: 10px 12px; }
+  .now-pick select { width: 100%; font-size: 14.5px; padding-block: 10px; }
   .todo { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
   .todo button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: #ffffff; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
   .todo button:hover { background: rgba(255, 255, 255, 0.08); }
@@ -1118,7 +1172,7 @@
   .score-facts b { color: #ffffff; font-weight: 600; font-variant-numeric: tabular-nums; }
   .score-facts .bad b { color: #ffb3ae; }
   .score-note { margin: 0; max-width: 80ch; font-size: 12.5px; color: var(--lg-text-2); }
-  .app-side select { max-width: 190px; padding: 5px 8px; }
+  .app-side select { max-width: 190px; padding-block: 6px; }
 
   /* ---------- Apps ---------- */
   .app-list { display: grid; gap: 10px; padding: 16px 18px 18px; }
@@ -1128,7 +1182,7 @@
   .app-name { font-family: var(--font-display); font-size: 15.5px; font-weight: 600; color: #ffffff; }
   .app-note { margin-top: 2px; font-size: 12.5px; color: var(--lg-text-2); overflow-wrap: anywhere; }
   .app-note.bad { color: #ffb3ae; }
-  .app-side { display: flex; align-items: center; gap: 10px; }
+  .app-side { flex-wrap: wrap; display: flex; align-items: center; gap: 10px; }
   .app-side .settings-status { margin: 0; font-family: inherit; font-size: 12px; }
   .found-list { display: grid; gap: 8px; padding: 0 18px 16px; }
   .found-list:empty { display: none; }
@@ -1211,6 +1265,7 @@
     .rail .brand-text, .nav-item span:not(.nav-count), .rail-foot { display: none; }
     .rail .brand { padding: 0 0 14px; justify-content: center; }
     .nav-item { justify-content: center; padding: 0; }
+    .nav-item::after { left: calc(50% - 15px); }
     .nav-count { position: absolute; top: 2px; right: 0; }
     .main { padding: 18px 18px 32px; }
     .now-cols, .home-grid { grid-template-columns: 1fr; }
@@ -1238,24 +1293,64 @@
   .rail-hide:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); }
   .rail-hide:focus-visible { outline: 2px solid var(--accent-text); }
   .rail-hide svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .flow-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
-  .flow-meter { min-width: 150px; }
-  .flow-meter b { display: block; font-family: var(--font-display); font-size: 17px; font-variant-numeric: tabular-nums; }
+  @property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  .flow-panel { --f1: color-mix(in srgb, var(--t1) 62%, white); --f2: color-mix(in srgb, var(--t2) 62%, white); --f3: var(--accent-text); }
+  .flow-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
+  .flow-meter { min-width: 158px; }
+  .flow-meter b { display: block; font-family: var(--font-display); font-size: 21px; line-height: 1.15; font-variant-numeric: tabular-nums; }
   .flow-meter small { font-weight: 400; font-family: var(--font-text); font-size: 12px; color: var(--lg-text-2); }
-  .flow-meter .limit-bar { height: 5px; margin-top: 4px; }
-  .flow-meter .limit-bar i { width: 0; }
-  .flow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0 84px; padding: 18px; }
+  .flow-meter .limit-bar { position: relative; height: 6px; margin-top: 6px; overflow: visible; }
+  .flow-meter .limit-bar i { position: relative; width: 0; min-width: 0; border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--f1) 45%, transparent), var(--f2) 70%, var(--f3)); transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .flow-meter .limit-bar i::after { content: ''; position: absolute; right: -1px; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, white 22%, var(--f3) 48%, transparent 72%); transform: translateY(-50%); }
+  .flow-meter .limit-bar.empty i::after { display: none; }
+  .flow { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0 clamp(64px, 11vw, 128px); min-height: 190px; padding: 24px 18px 26px; }
+  .flow::before { content: ''; position: absolute; z-index: -1; inset: 0; background: radial-gradient(ellipse 34% 78% at 50% 50%, color-mix(in srgb, var(--t2) 26%, transparent), transparent 72%), linear-gradient(90deg, color-mix(in srgb, var(--t1) 15%, transparent), transparent 34% 66%, color-mix(in srgb, var(--t2) 15%, transparent)); opacity: 0.75; transition: opacity 0.8s; }
+  .flow.busy::before { opacity: 1; }
   .flow svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .flow path { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 1.6; }
-  .flow path.on { stroke: var(--accent-text); stroke-width: 2.2; stroke-dasharray: 5 7; animation: flowing 0.7s linear infinite; }
-  @keyframes flowing { to { stroke-dashoffset: -12; } }
-  .flow ul { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .flow li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 6px 12px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(8, 9, 12, 0.4); font-size: 13px; }
-  .flow li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .flow li small { flex: none; font-size: 11.5px; color: var(--lg-text-2); }
-  .flow li.on { border-color: var(--accent-text); }
+  .flow path { fill: none; }
+  .flow .wire { stroke-width: 1.6; opacity: 0.5; }
+  .flow .glow { stroke-width: 9; opacity: 0.07; }
+  .flow .lead .wire { stroke-width: 2; opacity: 0.85; }
+  .flow .lead .glow { opacity: 0.15; }
+  .flow .on .wire { stroke-width: 2.2; opacity: 1; }
+  .flow .on .glow { stroke-width: 12; opacity: 0.24; }
+  .flow .spark { stroke-linecap: round; stroke-dasharray: 9 91; stroke-dashoffset: 9; }
+  .flow .spark.halo { stroke-width: 7; opacity: 0.38; }
+  .flow .spark.core { stroke: white; stroke-width: 2.6; }
+  .flow .spark.idle { stroke-dasharray: 5 195; stroke-width: 2.4; stroke: white; opacity: 0.55; animation: glint 7s linear infinite; }
+  .flow .spark.go { animation: spark 1.15s linear infinite; }
+  .flow .spark.back { animation: spark 1.9s linear infinite reverse; }
+  .flow .right .spark { animation-delay: var(--hop, 0s); }
+  @keyframes spark { from { stroke-dashoffset: 9; } to { stroke-dashoffset: -91; } }
+  @keyframes glint { from { stroke-dashoffset: 5; } to { stroke-dashoffset: -195; } }
+  .flow .port { fill: #0b0d14; stroke-width: 2; }
+  .flow .on .port { fill: white; }
+  .flow.fresh .wire { stroke-dasharray: 100; animation: draw 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
+  @keyframes draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+  .flow ul { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .flow li { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px 6px 8px; border: 1px solid transparent; border-radius: 13px; background: linear-gradient(100deg, rgba(19, 22, 30, 0.86), rgba(11, 13, 19, 0.86)) padding-box, linear-gradient(100deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.07)) border-box; font-size: 13.5px; font-weight: 500; transition: transform 0.25s; }
+  .flow li .flow-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .flow li small { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 400; color: var(--lg-text-2); }
+  .flow-chip { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(145deg, color-mix(in srgb, var(--t1) 55%, rgba(255, 255, 255, 0.16)), color-mix(in srgb, var(--t3) 60%, rgba(255, 255, 255, 0.1))); font-family: var(--font-display); font-size: 11px; font-weight: 600; color: white; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+  .flow .providers .flow-chip { background: linear-gradient(145deg, color-mix(in srgb, var(--t2) 55%, rgba(255, 255, 255, 0.16)), color-mix(in srgb, var(--t3) 60%, rgba(255, 255, 255, 0.1))); }
+  .flow li.quiet .flow-chip { background: rgba(255, 255, 255, 0.1); }
+  .flow li.quiet .flow-name { color: rgba(255, 255, 255, 0.76); }
+  .flow li.lead { background: linear-gradient(100deg, color-mix(in srgb, var(--t2) 24%, #10131b), #0d1017) padding-box, linear-gradient(100deg, var(--f3), color-mix(in srgb, var(--f2) 34%, transparent)) border-box; }
+  .flow li.lead small { color: var(--accent-text); }
+  .flow li.on { background: linear-gradient(100deg, color-mix(in srgb, var(--t1) 30%, #10131b), color-mix(in srgb, var(--t2) 18%, #0d1017)) padding-box, conic-gradient(from var(--turn), var(--f1), var(--f3), white, var(--f2), var(--f1)) border-box; animation: turn 3.2s linear infinite; }
+  .flow li.on small { color: white; }
   .flow li.warn small { color: #ffd17a; }
-  .flow-hub { position: relative; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 18px; background: color-mix(in srgb, var(--accent) 60%, #0b0d14); border: 1px solid rgba(255, 255, 255, 0.28); font-family: var(--font-display); font-weight: 600; font-size: 14px; }
+  @keyframes turn { to { --turn: 360deg; } }
+  .flow-hub { position: relative; display: grid; place-content: center; justify-items: center; width: 104px; height: 104px; border-radius: 50%; font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1.1; color: white; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }
+  .flow-hub small { font-family: var(--font-text); font-size: 11px; font-weight: 500; opacity: 0.92; }
+  .flow-hub::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 50%; background: conic-gradient(from var(--turn), var(--f1), color-mix(in srgb, var(--t3) 70%, #0b0d14) 24%, var(--f2) 46%, color-mix(in srgb, var(--t1) 60%, #0b0d14) 70%, var(--f3) 88%, var(--f1)); box-shadow: 0 0 34px color-mix(in srgb, var(--t2) 46%, transparent); animation: turn 14s linear infinite; }
+  .flow-hub::after { content: ''; position: absolute; z-index: -1; inset: 4px; border-radius: 50%; background: radial-gradient(circle at 34% 24%, rgba(255, 255, 255, 0.42), transparent 34%), radial-gradient(circle at 50% 118%, color-mix(in srgb, var(--f2) 72%, transparent), transparent 62%), color-mix(in srgb, var(--t1) 34%, #0a0c13); }
+  .flow.busy .flow-hub::before { animation-duration: 2.6s; box-shadow: 0 0 52px color-mix(in srgb, var(--f2) 62%, transparent); }
+  .flow-ring { position: absolute; z-index: -2; inset: 0; border-radius: 50%; border: 1.5px solid var(--f3); opacity: 0; }
+  .flow.busy .flow-ring { animation: ring 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+  .flow.busy .flow-ring + .flow-ring { animation-delay: 1.2s; }
+  .flow.done .flow-ring { animation: ring 1.1s cubic-bezier(0.2, 0.6, 0.4, 1) 1; }
+  @keyframes ring { 0% { transform: scale(1); opacity: 0.65; } 100% { transform: scale(1.75); opacity: 0; } }
   .flow-none { padding: 6px 2px; font-size: 12.5px; color: var(--lg-text-2); }
   .tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 13px 18px; }
   .tool-row .field { flex: 1 1 220px; margin: 0; }
@@ -1301,15 +1396,18 @@
     .app.slim .rail .brand-text, .app.slim .nav-item span:not(.nav-count), .app.slim .rail-foot .pill, .app.slim #uptimeText, .app.slim .rail-hide span { display: none; }
     .app.slim .rail .brand { padding: 0 0 14px; justify-content: center; }
     .app.slim .nav-item { justify-content: center; padding: 0; }
+    .app.slim .nav-item::after { left: calc(50% - 15px); }
     .app.slim .nav-count { position: absolute; top: 2px; right: 0; }
     .app.slim .rail-hide { justify-self: center; margin: 0; }
     .app.slim .rail-hide svg { transform: scaleX(-1); }
   }
-  @media (max-width: 760px) { .flow { grid-template-columns: 1fr; gap: 12px; } .flow svg { display: none; } .flow-hub { width: 100%; height: 38px; } .head-row { grid-template-columns: 1fr; } .model-tags { max-width: 150px; } }
+  @media (max-width: 760px) { .flow { grid-template-columns: minmax(0, 1fr); gap: 20px; } .flow svg { display: none; } .flow-hub { width: 84px; height: 84px; justify-self: center; font-size: 16px; } .flow-hub i { position: absolute; z-index: -2; left: 50%; width: 2px; height: 24px; background: linear-gradient(var(--f1), var(--f2)); } .flow-hub i:first-of-type { bottom: 100%; } .flow-hub i:last-of-type { top: 100%; } .head-row { grid-template-columns: 1fr; } .model-tags { max-width: 150px; } }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
     .ambient { animation: none !important; }
+    .flow .spark { display: none; }
+    .guard-select::picker(select), .guard-select::picker-icon { transition: none; }
   }
 </style>
 </head>
@@ -1319,7 +1417,7 @@
   <aside class="rail">
     <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
           <path d="M4 12h4.5l2.5-5 3 10 2.5-5H20" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.1.3</span></p></div></div>
+        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.1.4</span></p></div></div>
     <nav class="nav" aria-label="Main"><span class="nav-drop" id="navDrop" aria-hidden="true"></span>
       <button class="nav-item" type="button" data-page="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg><span>Home</span><span class="nav-count" id="nav-home"></span></button>
       <button class="nav-item" type="button" data-page="providers" title="Providers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14M8 7.5v0M16 12v0M10 16.5v0"/></svg><span>Providers</span><span class="nav-count" id="nav-providers"></span></button>
@@ -1366,7 +1464,7 @@
         </div>
         </div>
       </section>
-      <section class="panel"><header class="panel-head"><div><h3 class="panel-title">Right now</h3><p class="panel-sub" id="flowText">Which app is talking to which provider.</p></div>
+      <section class="panel flow-panel"><header class="panel-head"><div><h3 class="panel-title">Right now</h3><p class="panel-sub" id="flowText">Which app is talking to which provider.</p></div>
         <div class="flow-head"><div class="flow-meter"><b><span id="flowReq">0</span> <small>requests a minute</small></b><div class="limit-bar" id="flowReqBar"><i></i></div></div><div class="flow-meter"><b><span id="flowTok">0</span> <small>tokens a minute</small></b><div class="limit-bar" id="flowTokBar"><i></i></div></div></div></header>
         <div class="flow" id="flow"></div></section>
       <section class="kpis" aria-label="Key metrics">
@@ -5624,37 +5722,46 @@
     }
     showOpen();
   }
+  setInterval(() => {
+    if (!document.hidden && !restarting && $('appList').offsetParent) refreshOpen();
+  }, 6000);
   function showOpen() {
     renderSettings();
     const stale = Object.entries(openApps).filter(([, o]) => o.stale);
     $('setupRestarts').replaceChildren(...stale.map(([id, o]) => {
       const row = el('section', 'settings-card');
       const main = el('div', 'settings-card-main');
-      main.append(el('div', 'settings-card-title', appName(id) + ' is open'), el('div', 'settings-card-desc', o.canRestart ? 'It uses Plaz after a restart.' : 'Close it and open it again to use Plaz.'));
+      main.append(el('div', 'settings-card-title', appName(id) + ' is open'), el('div', 'settings-card-desc', o.needsRestart ? 'It uses Plaz after a restart.' : 'Close it and open it again to use Plaz.'));
       row.append(main);
-      if (o.canRestart) row.append(restartButton(id));
+      if (o.needsRestart) row.append(restartButton(id));
       return row;
     }));
   }
-  function restartButton(id) {
-    const btn = el('button', 'mini-btn use', 'Restart it');
+  function restartButton(id, now) {
+    const btn = el('button', 'mini-btn' + (now && !openApps[id].needsRestart ? '' : ' use'), now ? 'Restart' : 'Restart it');
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Restart ' + appName(id));
-    btn.addEventListener('click', () => restartApp(id, btn));
+    if (now) btn.title = 'Closes ' + appName(id) + ' at once and opens it again. Anything it is working on stops.';
+    btn.addEventListener('click', () => restartApp(id, btn, now));
     return btn;
   }
-  async function restartApp(id, btn) {
-    if (!window.confirm('Restart ' + appName(id) + ' now?\n\nAnything it is working on stops, and text you typed but did not send is lost.')) return false;
+  let restarting = '';
+  async function restartApp(id, btn, now) {
+    if (restarting) return false;
+    if (!now && !window.confirm('Restart ' + appName(id) + ' now?\n\nAnything it is working on stops, and text you typed but did not send is lost.')) return false;
+    restarting = id;
     if (btn) {
       btn.disabled = true;
       btn.textContent = 'Restarting…';
     }
     try {
       openApps = (await apiJson('/api/running', 'POST', { restart: id }, 60000)).open;
+      restarting = '';
       showToast(appName(id) + ' was restarted.');
       showOpen();
       return true;
     } catch (e) {
+      restarting = '';
       showToast(failText(e), true);
       await refreshOpen();
       return false;
@@ -6044,7 +6151,7 @@
   $('pfDelete').addEventListener('click', deleteProviderFromModal);
   $('pfTokenToggle').addEventListener('click', () => setTokenVisibility($('pfToken').type === 'password'));
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || (CSS.supports('selector(:open)') && document.querySelector('select:open'))) return;
     if (!$('namesModal').hidden) closeNames();
     else if (!$('lockModal').hidden) closeLock();
     else if (!$('doctorModal').hidden) closeDoctor();
@@ -6065,18 +6172,45 @@
   // ---------- pages ----------
   const failText = (e) => (e && e.message ? e.message : String(e));
   const PAGES = [...document.querySelectorAll('.page')].map((p) => p.id.slice(5));
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let glide = null;
+  function glideTo(top) {
+    const drop = $('navDrop');
+    const style = getComputedStyle(drop);
+    const from = style.transform === 'none' ? 0 : new DOMMatrix(style.transform).m42;
+    const tall = parseFloat(style.height) || 46;
+    const first = !drop.style.transform;
+    drop.style.transform = 'translateY(' + top + 'px)';
+    if (first || still() || !drop.offsetParent || Math.abs(from - top) < 1) return;
+    if (glide) glide.cancel();
+    const far = Math.abs(top - from);
+    const reach = Math.min(far * 0.55, 90);
+    const down = top > from;
+    const at = (y, height) => ({ transform: 'translateY(' + y + 'px)', height: height + 'px' });
+    glide = drop.animate([
+      Object.assign(at(from, tall), { easing: 'cubic-bezier(0.5, 0, 0.7, 0.6)' }),
+      Object.assign(at(down ? from + (far - reach) * 0.55 : from - (far - reach) * 0.55 - reach, 46 + reach), { offset: 0.42, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }),
+      at(top, 46),
+    ], { duration: Math.min(620, 400 + far * 0.45) });
+  }
+  function slideIn(section, way) {
+    if (still()) return;
+    const parts = [...section.children].flatMap((n) => (n.classList.contains('stack') ? [...n.children] : [n])).filter((n) => n.offsetParent).slice(0, 9);
+    parts.forEach((n, i) => n.animate([{ opacity: 0, translate: '0 ' + way * 26 + 'px' }, { opacity: 1, translate: '0 0' }], { duration: 460, delay: i * 45, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' }));
+  }
   function showPage(next, focus) {
     const toRequests = next === 'requests';
     if (toRequests) next = 'usage';
     if (!PAGES.includes(next)) next = 'home';
     if (page === 'appearance' && next !== page) paint();
+    const before = page;
     page = next;
     for (const id of PAGES) $('page-' + id).hidden = id !== next;
     for (const btn of document.querySelectorAll('.nav-item')) {
       const on = btn.dataset.page === next;
       if (on) {
         btn.setAttribute('aria-current', 'page');
-        $('navDrop').style.transform = 'translateY(' + btn.offsetTop + 'px)';
+        glideTo(btn.offsetTop);
       } else btn.removeAttribute('aria-current');
     }
     if (location.hash.slice(1) !== next) history.replaceState(null, '', '#' + next);
@@ -6095,6 +6229,7 @@
     if (state.data) render();
     refreshInfo();
     if (toRequests) document.querySelector('.requests-panel').scrollIntoView();
+    if (before && before !== next) slideIn($('page-' + next), Math.sign(PAGES.indexOf(next) - PAGES.indexOf(before)));
   }
   for (const btn of document.querySelectorAll('.nav-item')) btn.addEventListener('click', () => showPage(btn.dataset.page, true));
   window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
@@ -6246,7 +6381,7 @@
     renderBlockTags(info, locked);
     renderPrivacy(info, locked);
     const known = providerModes(state.data).map((m) => m.name);
-    if (unchanged('appList', [info.apps, locked, known, openApps])) return;
+    if (restarting || unchanged('appList', [info.apps, locked, known, openApps])) return;
     const at = document.activeElement && $('appList').contains(document.activeElement) ? document.activeElement : null;
     const cards = Object.entries(info.apps).sort((a, b) => b[1].connected - a[1].connected || b[1].installed - a[1].installed);
     $('appList').replaceChildren(...cards.map(([id, a]) => {
@@ -6263,9 +6398,9 @@
       main.append(el('div', 'app-name', a.name), el('div', 'app-note' + (bad ? ' bad' : ''), note));
       if (a.list) main.append(el('div', 'app-note', 'Codex’s menu gets ' + a.list.count + (a.list.count === 1 ? ' model' : ' models') + ' from Plaz. Last changed at ' + fmtTime(a.list.at).slice(0, 5) + '. Restart Codex to see changes.' + (a.list.choose ? ' You pick the provider in that menu.' : '')));
       const o = a.connected && openApps[id] && openApps[id].stale ? openApps[id] : null;
-      if (o) main.append(el('div', 'app-note bad', o.canRestart ? 'Open since before the last change. Restart it to use the new settings.' : 'Open since before the last change. Close it and open it again.'));
+      if (o) main.append(el('div', 'app-note bad', o.needsRestart ? 'Open since before the last change. Restart it to use the new settings.' : 'Open since before the last change. Close it and open it again.'));
       const side = el('div', 'app-side');
-      if (o && o.canRestart) side.append(restartButton(id));
+      if (openApps[id] && openApps[id].canRestart) side.append(restartButton(id, true));
       side.append(el('span', 'settings-status ' + (bad ? 'warn' : a.connected ? 'on' : 'off'), bad ? 'Needs attention' : a.connected ? 'Connected' : a.unsupported && a.installed ? 'Can’t connect' : 'Not connected'));
       const names = known;
       if (a.connected && names.length > 1) {
@@ -6296,7 +6431,7 @@
         });
         side.append(btn);
       }
-      row.append(el('span', 'app-mark', a.name.split(' ').map((w) => w[0]).join('').slice(0, 2)), main, side);
+      row.append(el('span', 'app-mark', initials(a.name)), main, side);
       return row;
     }));
     if (at) appFocus = [at.closest('.app-card').dataset.app, at.tagName];
@@ -6853,12 +6988,34 @@
       live.busy = false;
     }
   }
+  function initials(name) {
+    return name.split(/[\s_-]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  }
+  const counting = new Map();
+  function countTo(id, value, show) {
+    const from = counting.get(id) || 0;
+    counting.set(id, value);
+    if (from === value || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      $(id).textContent = show(value);
+      return;
+    }
+    const began = performance.now();
+    const step = (now) => {
+      if (counting.get(id) !== value) return;
+      const t = Math.min(1, (now - began) / 650);
+      $(id).textContent = show(Math.round(from + (value - from) * (1 - (1 - t) ** 3)));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  const flowSeen = { drawn: false, running: new Set() };
   function renderFlow(j) {
-    for (const [id, key, text] of [['flowReq', 'requests', String(j.now.requests)], ['flowTok', 'tokens', formatTokens(j.now.tokens)]]) {
-      $(id).textContent = text;
+    for (const [id, key, show] of [['flowReq', 'requests', String], ['flowTok', 'tokens', formatTokens]]) {
+      countTo(id, j.now[key], show);
       const share = j.most[key] ? Math.min(100, Math.round((j.now[key] / j.most[key]) * 100)) : 0;
       $(id + 'Bar').firstElementChild.style.width = share + '%';
-      $(id + 'Bar').title = j.most[key] ? 'Compared with the busiest minute of the last hour, which had ' + (key === 'tokens' ? formatTokens(j.most[key]) : j.most[key]) : 'Nothing in the last hour';
+      $(id + 'Bar').classList.toggle('empty', !share);
+      $(id + 'Bar').title = j.most[key] ? 'Compared with the busiest minute of the last hour, which had ' + show(j.most[key]) : 'Nothing in the last hour';
     }
     const apps = j.apps.map((a) => ({ id: a.id, name: a.name, providers: [a.provider] }));
     for (const r of j.running) {
@@ -6867,38 +7024,87 @@
       a.busy = (a.busy || 0) + 1;
       if (!a.providers.includes(r.mode)) a.providers.push(r.mode);
     }
-    const providers = j.providers.map((p) => Object.assign({ busy: j.running.filter((r) => r.mode === p.name).length }, p));
+    const providers = j.providers.map((p) => {
+      const mine = j.running.filter((r) => r.mode === p.name);
+      return Object.assign({ busy: mine.length, model: mine.length === 1 ? mine[0].model : '' }, p);
+    });
     const shape = [apps, providers.map(({ resting, waiting, ...p }) => Object.assign(p, { r: resting > 0, w: waiting > 0 })), page];
     $('flowText').textContent = !j.running.length ? 'Nothing is being asked at the moment.' : j.running.length === 1 ? (appName(j.running[0].app) || 'An app') + ' is asking ' + j.running[0].model + ' at ' + j.running[0].mode + '.' : j.running.length + ' requests are on their way.';
-    if (unchanged('flow', shape)) return;
     const host = $('flow');
-    const node = (name, side, on, warn) => {
-      const li = el('li', (on ? 'on' : '') + (warn ? ' warn' : ''));
-      const title = el('span', '', name);
+    const now = new Set(j.running.map((r) => r.id));
+    const finished = [...flowSeen.running].some((id) => !now.has(id));
+    flowSeen.running = now;
+    if (finished && !now.size) {
+      host.classList.add('done');
+      setTimeout(() => host.classList.remove('done'), 1200);
+    }
+    if (unchanged('flow', shape)) return;
+    host.classList.toggle('busy', now.size > 0);
+    const node = (name, side, cls) => {
+      const li = el('li', cls);
+      const title = el('span', 'flow-name', name);
       title.title = name;
-      li.append(title);
-      if (side) li.append(el('small', '', side));
+      const chip = el('span', 'flow-chip', initials(name));
+      chip.setAttribute('aria-hidden', 'true');
+      li.append(chip, title);
+      if (side) {
+        const note = el('small', '', side);
+        note.title = side;
+        li.append(note);
+      }
       return li;
     };
-    const left = el('ul');
+    const left = el('ul', 'apps');
     left.setAttribute('aria-label', 'Apps');
-    left.append(...(apps.length ? apps.map((a) => node(a.name, a.busy ? a.busy + ' running' : '', a.busy)) : [el('li', '', 'No app connected')]));
-    const right = el('ul');
+    left.append(...(apps.length ? apps.map((a) => node(a.name, a.busy ? a.busy + ' running' : '', a.busy ? 'on' : '')) : [node('No app connected', '', 'quiet')]));
+    const right = el('ul', 'providers');
     right.setAttribute('aria-label', 'Providers');
-    right.append(...(providers.length ? providers.map((p) => node(p.name, p.busy ? p.busy + ' running' : p.waiting ? 'too busy, waiting' : p.resting ? 'resting' : p.moved ? 'other address' : p.main ? 'in use' : p.backup ? 'backup' : '', p.busy, p.waiting || p.resting || p.moved)) : [el('li', '', 'No provider yet')]));
+    const linked = (p) => p.main || p.backup || p.busy || apps.some((a) => a.providers.includes(p.name));
+    right.append(...(providers.length ? providers.map((p) => node(p.name, p.busy ? p.model || p.busy + ' running' : p.waiting ? 'too busy, waiting' : p.resting ? 'resting' : p.moved ? 'other address' : p.main ? 'in use' : p.backup ? 'backup' : '', (p.busy ? 'on' : p.main ? 'lead' : linked(p) ? '' : 'quiet') + (p.waiting || p.resting || p.moved ? ' warn' : ''))) : [node('No provider yet', '', 'quiet')]));
     const lines = svgEl('svg', { 'aria-hidden': 'true' });
-    host.replaceChildren(lines, left, el('div', 'flow-hub', 'Plaz'), right);
+    const core = el('div', 'flow-hub', 'Plaz');
+    if (now.size) core.append(el('small', '', now.size + ' running'));
+    core.append(el('span', 'flow-ring'), el('span', 'flow-ring'), el('i'), el('i'));
+    host.replaceChildren(lines, left, core, right);
     const box = host.getBoundingClientRect();
-    const hub = host.querySelector('.flow-hub').getBoundingClientRect();
+    const hub = core.getBoundingClientRect();
     if (!box.width || getComputedStyle(lines).display === 'none') return;
-    const curve = (x1, y1, x2, y2, on) => {
-      const mid = (x1 + x2) / 2;
-      lines.append(svgEl('path', Object.assign({ d: 'M' + x1 + ' ' + y1 + 'C' + mid + ' ' + y1 + ' ' + mid + ' ' + y2 + ' ' + x2 + ' ' + y2 }, on ? { class: 'on' } : {})));
-    };
+    const [hubLeft, hubRight, middle] = [hub.left - box.left, hub.right - box.left, hub.top + hub.height / 2 - box.top];
     const at = (li) => { const r = li.getBoundingClientRect(); return [r.left - box.left, r.right - box.left, r.top + r.height / 2 - box.top]; };
-    const middle = hub.top + hub.height / 2 - box.top;
-    apps.forEach((a, i) => { const [, x, y] = at(left.children[i]); curve(x, y, hub.left - box.left, middle, a.busy); });
-    providers.forEach((p, i) => { if (!p.main && !p.backup && !p.busy && !apps.some((a) => a.providers.includes(p.name))) return; const [x, , y] = at(right.children[i]); curve(hub.right - box.left, middle, x, y, p.busy); });
+    const defs = svgEl('defs', {});
+    const fade = (id, x1, x2, from, to) => {
+      const g = svgEl('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1, x2, y1: 0, y2: 0 });
+      for (const [offset, color] of [['0', from], ['1', to]]) {
+        const stop = svgEl('stop', { offset });
+        stop.style.stopColor = 'var(' + color + ')';
+        g.append(stop);
+      }
+      defs.append(g);
+    };
+    fade('flowIn', at(left.firstElementChild)[1], hubLeft, '--f1', '--f3');
+    fade('flowOut', hubRight, at(right.firstElementChild)[0], '--f3', '--f2');
+    lines.append(defs);
+    const wire = (side, x1, y1, x2, y2, state, order) => {
+      const g = svgEl('g', { class: side + ' ' + state });
+      g.style.setProperty('--hop', (order * 0.18).toFixed(2) + 's');
+      const stroke = side === 'left' ? 'url(#flowIn)' : 'url(#flowOut)';
+      const mid = (x1 + x2) / 2;
+      const flat = Math.abs(y1 - y2) < 0.5 ? 0.6 : 0;
+      const d = 'M' + x1 + ' ' + y1 + 'C' + mid + ' ' + y1 + ' ' + mid + ' ' + (y2 + flat) + ' ' + x2 + ' ' + (y2 + flat);
+      const line = (cls) => svgEl('path', { d, class: cls, pathLength: 100, stroke });
+      g.append(line('glow'), line('wire'));
+      if (state === 'on') g.append(line('spark halo go'), line('spark core go'), line('spark halo back'));
+      else if (state === 'lead') g.append(line('spark idle'));
+      g.append(svgEl('circle', { class: 'port', r: 3.5, cx: side === 'left' ? x1 : x2, cy: side === 'left' ? y1 : y2, stroke }));
+      lines.append(g);
+    };
+    apps.forEach((a, i) => { const [, x, y] = at(left.children[i]); wire('left', x + 6, y, hubLeft + 1, middle, a.busy ? 'on' : 'lead', i); });
+    providers.forEach((p, i) => { if (!linked(p)) return; const [x, , y] = at(right.children[i]); wire('right', hubRight - 1, middle, x - 6, y, p.busy ? 'on' : p.main ? 'lead' : 'soft', i); });
+    if (!flowSeen.drawn) {
+      flowSeen.drawn = true;
+      host.classList.add('fresh');
+      setTimeout(() => host.classList.remove('fresh'), 1000);
+    }
   }
   window.addEventListener('resize', () => { drawn.delete('flow'); if (page === 'home' && live.data) renderFlow(live.data); });
   function renderChats(j) {
@@ -7495,7 +7701,7 @@
   }).catch(() => {});
   setInterval(() => { if (!document.hidden && !state.paused && (page === 'home' || page === 'usage')) loadLive(); }, 2500);
   setInterval(() => { if (page === 'usage') loadSpan(); }, 30000);
-  setInterval(() => { if (['home', 'apps'].includes(page)) refreshInfo(); if (page === 'apps') refreshOpen(); if (page === 'scorecard') loadScores(); }, 15000);
+  setInterval(() => { if (['home', 'apps'].includes(page)) refreshInfo(); if (page === 'scorecard') loadScores(); }, 15000);
   showPage(location.hash.slice(1) || 'home');
 
   poll();

@@ -159,7 +159,7 @@ export function createDoctor({ findAddress, listModels, modes, active, keysOf, m
       const o = open[id];
       if (a.noteOk === false) items.push({ id: `app:${id}`, state: 'bad', title: `${a.name} is not up to date`, detail: a.note, fix: { label: 'Try again', run: 'sync', say: `Update ${a.name}` } });
       else if (stale.has(id)) items.push({ id: `app:${id}`, state: 'bad', title: `${a.name} has old settings`, detail: 'Something changed since Plaz last updated it.', fix: { label: 'Update it', run: 'sync', say: `Update ${a.name}` } });
-      else if (o?.stale) items.push({ id: `restart:${id}`, state: 'warn', title: `${a.name} needs a restart`, detail: o.canRestart ? 'It was open before Plaz changed its settings.' : 'It was open before Plaz changed its settings. Close it and open it again.', ...(o.canRestart ? { fix: { label: 'Restart it', open: 'restart', app: id, say: `Restart ${a.name}` } } : {}) });
+      else if (o?.stale) items.push({ id: `restart:${id}`, state: 'warn', title: `${a.name} needs a restart`, detail: o.needsRestart ? 'It was open before Plaz changed its settings.' : 'It was open before Plaz changed its settings. Close it and open it again.', ...(o.needsRestart ? { fix: { label: 'Restart it', open: 'restart', app: id, say: `Restart ${a.name}` } } : {}) });
       if (items.length === before) fine.push(a.name);
     }
     for (const c of await conflicts((id) => !!info[id]?.connected).catch(() => [])) {

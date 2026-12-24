@@ -140,11 +140,12 @@ else if (app === 'codex') fs.writeFileSync(${JSON.stringify(list)}, JSON.stringi
   const open = (gui) => fs.writeFileSync(list, JSON.stringify([{ app: 'codex', gui, started: Date.now() - 60000 }, { app: 'opencode', gui: true, started: 1 }]));
   open(true);
   const p = await proxy([{ name: 'a', baseUrl: a.url, bearerToken: 'k' }], {}, { ...pc.env, PLAZ_RUNNING_HELPER: helper });
-  assert.deepEqual((await p.admin('running')).open, {}, 'apps that are not connected are left out');
+  assert.deepEqual((await p.admin('running')).open.codex, { gui: true, stale: false, needsRestart: false, canRestart: true }, 'apps that are not connected never need a restart');
   await p.admin('settings', { app: 'codex', action: 'connect' });
-  assert.deepEqual((await p.admin('running')).open, { codex: { gui: true, stale: true, canRestart: true } });
+  assert.deepEqual((await p.admin('running')).open.codex, { gui: true, stale: true, needsRestart: true, canRestart: true });
   assert.equal(byId(await p.admin('doctor'))['restart:codex'].fix.open, 'restart');
-  assert.equal((await p.admin('running', { restart: 'codex' })).open.codex.stale, false);
+  const after = (await p.admin('running', { restart: 'codex' })).open.codex;
+  assert.deepEqual([after.stale, after.canRestart], [false, true], 'it can be restarted at any time');
   await p.admin('providers', { name: 'second', baseUrl: a.url, bearerToken: 'k2' });
   await p.admin('settings', { app: 'all', action: 'sync' });
   assert.match(fs.readFileSync(pc.codex, 'utf8'), /plaz-second/);

@@ -39,12 +39,13 @@ export function createRunning({ dir, changedAt, connected }) {
     }
     const out = {};
     for (const p of found) {
-      if (!p?.app || !connected(p.app)) continue;
-      const o = (out[p.app] ||= { gui: false, stale: false, canRestart: false });
-      const old = Number(p.started) < changedAt(p.app);
+      if (!p?.app) continue;
+      const o = (out[p.app] ||= { gui: false, stale: false, needsRestart: false, canRestart: false });
+      const old = connected(p.app) && Number(p.started) < changedAt(p.app);
       o.gui ||= !!p.gui;
       o.stale ||= old;
-      o.canRestart ||= old && !!p.gui && !!helper;
+      o.canRestart ||= !!p.gui && !!helper;
+      o.needsRestart ||= old && !!p.gui && !!helper;
     }
     return out;
   }
@@ -54,7 +55,7 @@ export function createRunning({ dir, changedAt, connected }) {
     if (!now) throw Object.assign(new Error('That app is not open.'), { httpStatus: 409 });
     if (!helper || !now.gui) throw Object.assign(new Error('Plaz can’t restart this one. Close it and open it again.'), { httpStatus: 409 });
     try {
-      await run(helper[0], [...helper[1], '--restart-app', app], 30_000);
+      await run(helper[0], [...helper[1], '--restart-app', app], 45_000);
     } catch (e) {
       throw Object.assign(new Error(e.output || 'It could not be restarted. Close it and open it again.'), { httpStatus: 500 });
     }
