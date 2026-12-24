@@ -158,7 +158,8 @@ export function splitToml(text) {
   const own = new Set(blocks.map((b) => b.id).filter(isOwn));
   const at = top.findIndex((line) => /^\s*model_provider\s*=/.test(line));
   const provider = at < 0 ? null : (/=\s*["']([^"']*)["']/.exec(top[at])?.[1] ?? null);
-  return { top, body, at, provider, hadBlock, hadOldBlock, own, isOurs: own.has(provider) };
+  const ownText = blocks.filter((b) => isOwn(b.id)).flatMap((b) => b.lines).join('\n');
+  return { top, body, at, provider, ownText, hadBlock, hadOldBlock, own, isOurs: own.has(provider) };
 }
 
 export function readCodexProviders(text) {
@@ -283,11 +284,11 @@ export function createApps(deps) {
       const formerly = [...own].map((id) => /^plaz-(.+)$/.exec(id)?.[1]).filter(Boolean);
       const modelAt = top.findIndex((line) => /^\s*model\s*=/.test(line));
       const saved = /^(\s*model\s*=\s*)(["'])([^"']+)\2(.*)$/.exec(top[modelAt] || '');
-      const picked = saved && splitProvider(saved[3], connect ? formerly.filter((name) => !names.includes(name)) : [...new Set([...names, ...formerly])]);
+      const picked = saved && splitProvider(saved[3], connect && deps.givesCodexModels() ? formerly.filter((name) => !names.includes(name)) : [...new Set([...names, ...formerly])]);
       if (picked) top[modelAt] = `${saved[1]}${JSON.stringify(picked.model)}${saved[4]}`;
       const entries = [{ id: CODEX_PROVIDER, name: 'Plaz Proxy', url: `${appUrl('codex')}/v1` }, ...(hadOldBlock ? [{ id: OLD_PROVIDER, name: 'Plaz Proxy', url: `${appUrl('codex')}/v1` }] : []), ...extras];
       const signedIn = connect && codexSignedIn();
-      const lists = connect && !NO_LIST.test(codexVersion());
+      const lists = connect && deps.givesCodexModels() && !NO_LIST.test(codexVersion());
       const block = connect
         ? entries.map(({ id, name, url }) => [
             `[model_providers.${/^[A-Za-z0-9_-]+$/.test(id) ? id : JSON.stringify(id)}]`,
@@ -780,7 +781,8 @@ export function createApps(deps) {
       name: APP_NAMES[id],
       connected: check(app.connected),
       installed: check(app.installed),
-      ...(id === 'codex' && check(app.connected) && !codexSignedIn() ? { tip: 'If the Codex app hides some of your models, sign in to it with a ChatGPT account and restart it. Plaz still sends everything to your own providers.' } : {}),
+      ...(id === 'codex' && check(app.connected) && !codexSignedIn() ? { tip: 'If some are missing in the Codex app, sign in to it with a ChatGPT account, wait a few seconds and restart it. Plaz still sends everything to your own providers.' } : {}),
+      ...(id === 'codex' && check(app.connected) && splitToml(readAppFile(appPaths.codexConfig())).ownText.includes('model_catalog_url') ? { list: deps.codexList?.() || { count: 0 } } : {}),
       ...(notes.get(id) ? { note: notes.get(id).text, noteOk: notes.get(id).ok, syncedAt: notes.get(id).at } : {}),
     }]));
     if (!deps.environment?.supported && !list.tools.connected) list.tools.unsupported = 'Only Windows lets Plaz set this for you. On this computer, set OPENAI_BASE_URL and OPENAI_API_KEY yourself with the address and key on this page.';
@@ -905,6 +907,12 @@ export function createApps(deps) {
     });
   }
 
+  function noticeCodexLogin() {
+    if (!check(apps.codex.connected)) return;
+    const saved = /^requires_openai_auth = (true|false)$/m.exec(splitToml(readAppFile(appPaths.codexConfig())).ownText)?.[1];
+    if (saved && saved !== String(codexSignedIn())) syncSoon();
+  }
+
   let timer = null;
   function syncSoon() {
     if (!deps.autoSync()) return;
@@ -913,5 +921,5 @@ export function createApps(deps) {
     timer.unref?.();
   }
 
-  return { ids: Object.keys(apps), isConnected: (id) => !!apps[id] && check(apps[id].connected), changedAt: (id) => changed.get(id) || 0, outOfDate, mainModel, levelsOf, geminiModel: () => /^GEMINI_MODEL=(.+)$/m.exec(splitBlock(readAppFile(appPaths.geminiEnv())).block)?.[1] || '', info, set, connectAll, syncNow, syncSoon, replaceKey };
+  return { ids: Object.keys(apps), isConnected: (id) => !!apps[id] && check(apps[id].connected), changedAt: (id) => changed.get(id) || 0, outOfDate, mainModel, levelsOf, geminiModel: () => /^GEMINI_MODEL=(.+)$/m.exec(splitBlock(readAppFile(appPaths.geminiEnv())).block)?.[1] || '', info, set, connectAll, syncNow, syncSoon, noticeCodexLogin, replaceKey };
 }

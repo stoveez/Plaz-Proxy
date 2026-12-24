@@ -17,6 +17,7 @@ const NAMED = {
   spending: 'Changed the spending limits',
   lowCredit: 'Changed the low credit warning',
   syncApps: 'Changed app sync',
+  codexModels: 'Changed which models Codex lists',
   alerts: 'Changed notifications',
   fixTurnLimits: 'Changed the long chat setting',
   hideSecrets: 'Changed what is hidden from providers',

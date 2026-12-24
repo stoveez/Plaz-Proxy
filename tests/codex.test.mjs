@@ -3,13 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { json, provider, proxy, tmp } from './helpers.mjs';
-import { createCodexModels, splitProvider } from '../src/codexmodels.mjs';
+import { json, provider, proxy, sleep, tmp } from './helpers.mjs';
+import { createCodexModels, sizeLimitFor, splitProvider } from '../src/codexmodels.mjs';
 import { isUnreadableThinking, thinkingIds, withoutThinking } from '../src/turns.mjs';
 
 const mode = (name, p, more = {}) => ({ name, baseUrl: p.url, bearerToken: `key-${name}-1234567890`, ...more });
-const catalog = async (p, route = '/a/codex/v1/models') => {
-  const r = await fetch(`${p.base}${route}?client_version=0.180.0`);
+const catalog = async (p, route = '/a/codex/v1/models', version = '0.180.0') => {
+  const r = await fetch(`${p.base}${route}?client_version=${version}`);
   return { etag: r.headers.get('etag'), status: r.status, ...(await r.json()) };
 };
 const shown = (list) => Object.fromEntries(list.models.map((m) => [m.slug, m.display_name]));
@@ -112,7 +112,7 @@ test('a provider without a list never leaves Codex with an empty one', async () 
 test('a long list is shared fairly between providers', () => {
   const modes = ['A', 'B', 'C'].map((name) => ({ name }));
   const lists = { A: 200, B: 200, C: 3 };
-  const made = createCodexModels({ providers: () => modes, active: () => modes[0], usableModels: (m, ids) => ids, listOf: (m) => Array.from({ length: lists[m.name] }, (_, i) => ({ id: `x-${i}` })), labelFor: (m, id) => id, sizeOf: () => null, levelsOf: () => null, isBlocked: () => false }).list().body.models;
+  const made = createCodexModels({ providers: () => modes, active: () => modes[0], usableModels: (m, ids) => ids, listOf: (m) => Array.from({ length: lists[m.name] }, (_, i) => ({ id: `x-${i}` })), labelFor: (m, id) => id, sizeOf: () => null, levelsOf: () => null, isBlocked: () => false }).list(null, '0.180.0').body.models;
   assert.equal(made.length, 100);
   const count = (end) => made.filter((m) => m.slug.endsWith(end)).length;
   assert.deepEqual([made.filter((m) => !m.slug.includes('@')).length, count('@A'), count('@B'), count('@C')], [33, 32, 32, 3]);
@@ -171,4 +171,54 @@ test('thinking another provider encrypted is left out once and remembered', asyn
   assert.equal(isUnreadableThinking('Invalid value: reasoning.effort'), false);
   assert.equal(withoutThinking({ input }, new Set()), null);
   assert.equal(thinkingIds({ input }).length, 1);
+});
+
+test('odd sizes from a provider never spoil the list', async () => {
+  const a = await provider([{ id: 'half', context_length: 131072.5 }, { id: 'text', context_length: '65536' }, { id: 'claude-opus-5-6', context_window: 'lots' }, { id: 'gpt-6-sol', max_input_tokens: 100000.9 }]);
+  const p = await proxy([mode('One', a)]);
+  const sizes = Object.fromEntries((await catalog(p)).models.map((m) => [m.slug, m.context_window]));
+  assert.deepEqual(sizes, { 'gpt-6-sol': 100000, half: 131072, text: 65536, 'claude-opus-5-6': 200000 });
+});
+
+test('older Codex gets a list small enough to accept, with every provider in it', async () => {
+  const a = await provider(['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6-sol', 'gpt-6-astra', 'gpt-5.5', ...Array.from({ length: 30 }, (_, i) => `other-${i}`)]);
+  const p = await proxy([mode('One', a), mode('Two', a), mode('Three', a)]);
+  const now = await catalog(p);
+  const old = await catalog(p, undefined, '0.165.0');
+  assert.equal(now.models.length, 100);
+  assert.ok(Buffer.byteLength(JSON.stringify(old)) < 1_000_000);
+  assert.ok(old.models.length >= 40, `${old.models.length} models`);
+  for (const end of ['@One', '@Two', '@Three']) assert.ok(old.models.some((m) => m.slug.endsWith(end)), end);
+  for (const m of old.models) for (const field of NEEDED) assert.ok(m[field] != null, `${m.slug} has ${field}`);
+  assert.equal(old.etag, now.etag, 'so an answer does not make it load the list again and again');
+  assert.deepEqual([sizeLimitFor('0.166.0'), sizeLimitFor('0.181.0-alpha.16'), sizeLimitFor('1.2.0')], [Infinity, Infinity, Infinity]);
+  assert.ok(sizeLimitFor('') < 1_000_000);
+});
+
+test('Plaz notices a Codex login by itself and shows when the list was loaded', async () => {
+  const a = await provider(['gpt-6-sol']);
+  const pc = computer();
+  const p = await proxy([mode('One', a)], {}, pc.env);
+  await p.admin('settings', { app: 'codex', action: 'connect' });
+  assert.equal((await p.admin('settings')).apps.codex.list.count, 0);
+  await catalog(p);
+  const { list } = (await p.admin('settings')).apps.codex;
+  assert.deepEqual([list.count, list.version], [1, '0.180.0']);
+  fs.writeFileSync(path.join(path.dirname(pc.file), 'auth.json'), JSON.stringify({ tokens: { access_token: 'x', refresh_token: 'y' } }));
+  for (let i = 0; i < 80 && !/requires_openai_auth = true/.test(pc.toml()); i++) await sleep(100);
+  assert.match(pc.toml(), /requires_openai_auth = true/);
+});
+
+test('Codex can go back to its own list', async () => {
+  const a = await provider(['gpt-6-sol']);
+  const pc = computer();
+  const p = await proxy([mode('One', a), mode('Two', a)], { syncApps: false }, pc.env);
+  await p.admin('settings', { app: 'codex', action: 'connect' });
+  fs.writeFileSync(pc.file, pc.toml().replace('model = "gpt-6-sol"', 'model = "gpt-6-sol@Two"'));
+  assert.equal((await p.admin('settings', { codexModels: false })).codexModels, false);
+  assert.doesNotMatch(pc.toml(), /model_catalog_url/);
+  assert.match(pc.toml(), /model = "gpt-6-sol"/);
+  assert.equal((await p.admin('settings')).apps.codex.list, undefined);
+  await p.admin('settings', { codexModels: true });
+  assert.match(pc.toml(), /model_catalog_url/);
 });

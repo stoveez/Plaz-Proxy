@@ -77,7 +77,7 @@ for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('ABDO_')) process.env[`PLAZ_${name.slice(5)}`] ??= value;
 }
 
-const VERSION = '3.1.0';
+const VERSION = '3.1.1';
 
 const DEFAULTS = {
   host: '127.0.0.1',
@@ -117,6 +117,7 @@ const DEFAULTS = {
   helperModels: false,
   hideSecrets: { on: false, patterns: true, words: [] },
   modelNews: true,
+  codexModels: true,
   watchModels: false,
   watchProblems: true,
   spending: null,
@@ -657,6 +658,7 @@ function getPlatformSettingsInfo() {
     fixTurnLimits: cfg.fixTurnLimits !== false,
     helperModels: cfg.helperModels === true,
     modelNews: cfg.modelNews !== false,
+    codexModels: cfg.codexModels !== false,
     watchModels: cfg.watchModels === true,
     removedVars: Object.keys(cfg.envBefore || {}),
     hideSecrets: { on: cfg.hideSecrets?.on === true, patterns: cfg.hideSecrets?.patterns !== false, words: cfg.hideSecrets?.words || [] },
@@ -763,6 +765,8 @@ const apps = createApps({
   usableModels: usableModelsOf,
   speaks: speaksOf,
   labelFor: modelLabel,
+  codexList: () => codexList,
+  givesCodexModels: () => cfg.codexModels !== false,
   previous: (app) => savedConfig().appPrevious?.[app] ?? null,
   savePrevious: (appPrevious) => persistRuntimeConfig({ appPrevious }),
   environment,
@@ -1145,11 +1149,17 @@ const codexModels = createCodexModels({
   usedLately: (provider, id) => usageStore.usedLately(provider, id),
 });
 
-async function sendCodexModels(res, only) {
+let codexList = null;
+
+async function sendCodexModels(res, only, version) {
   const asked = (only ? [only] : cfg.upstreams).map((mode) => fetchModelList(mode).catch(() => null));
   await Promise.race([Promise.all(asked), new Promise((r) => setTimeout(r, CODEX_WAIT_MS))]);
-  const { tag, body } = codexModels.list(only);
+  const { tag, body } = codexModels.list(only, version);
   res.setHeader('etag', tag);
+  res.once('finish', () => {
+    codexList = { at: new Date().toISOString(), count: body.models.length, version };
+    logEvent({ event: 'codex_models', count: body.models.length, version });
+  });
   sendJson(res, 200, body);
 }
 
@@ -2051,7 +2061,7 @@ async function goBack(id) {
   cfg.modelGuard = MODEL_GUARDS.includes(next.modelGuard) ? next.modelGuard : DEFAULTS.modelGuard;
   cfg.prices = cleanPrices(next.prices);
   cfg.providerPrices = cleanProviderPrices(next.providerPrices);
-  for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'hideSecrets', 'modelNews', 'watchModels', 'sharing', 'appProviders']) cfg[key] = next[key] ?? DEFAULTS[key];
+  for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'hideSecrets', 'modelNews', 'codexModels', 'watchModels', 'sharing', 'appProviders']) cfg[key] = next[key] ?? DEFAULTS[key];
   cfg.spending = cleanSpending(next.spending);
   cfg.lowCredit = typeof next.lowCredit === 'number' ? next.lowCredit : DEFAULTS.lowCredit;
   for (const mode of list) {
@@ -2086,7 +2096,7 @@ function persistRuntimeConfig({ clientKey, appPrevious, modelGuard, prices, prov
   if (prices) next.prices = prices;
   if (providerPrices) next.providerPrices = providerPrices;
   if (blockedModels) next.blockedModels = blockedModels;
-  for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'hideSecrets', 'modelNews', 'watchModels', 'envBefore', 'appearance', 'sharing', 'appProviders', 'spending', 'lowCredit', 'routes']) if (plain[key] !== undefined) next[key] = plain[key];
+  for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'hideSecrets', 'modelNews', 'codexModels', 'watchModels', 'envBefore', 'appearance', 'sharing', 'appProviders', 'spending', 'lowCredit', 'routes']) if (plain[key] !== undefined) next[key] = plain[key];
   if (next.host === undefined) next.host = cfg.host;
   if (next.port === undefined) next.port = cfg.port;
   if (next.blockedModels === undefined && process.env.CHATFLOWAI_GLOBAL_BLOCKED_MODELS === undefined) {
@@ -4193,7 +4203,7 @@ async function handleRequest(req, res) {
     const hasOwn = (key) => Object.prototype.hasOwnProperty.call(parsed, key);
     const hasStartup = hasOwn('startup');
     const hasShortcuts = hasOwn('createShortcuts');
-    if ((hasOwn('clientKey') || hasOwn('app') || hasOwn('modelGuard') || hasOwn('syncApps') || hasOwn('alerts') || hasOwn('fixTurnLimits') || hasOwn('helperModels') || hasOwn('hideSecrets') || hasOwn('modelNews') || hasOwn('watchModels') || hasOwn('blockedModels') || hasOwn('sharing') || hasOwn('testAlert') || hasOwn('appearance') || hasOwn('spending') || hasOwn('lowCredit')) && !isLoopbackSocket(req)) {
+    if ((hasOwn('clientKey') || hasOwn('app') || hasOwn('modelGuard') || hasOwn('syncApps') || hasOwn('alerts') || hasOwn('fixTurnLimits') || hasOwn('helperModels') || hasOwn('hideSecrets') || hasOwn('modelNews') || hasOwn('codexModels') || hasOwn('watchModels') || hasOwn('blockedModels') || hasOwn('sharing') || hasOwn('testAlert') || hasOwn('appearance') || hasOwn('spending') || hasOwn('lowCredit')) && !isLoopbackSocket(req)) {
       sendJson(res, 403, { ok: false, error: 'this setting can only be changed on the computer running Plaz Proxy' });
       return;
     }
@@ -4214,7 +4224,7 @@ async function handleRequest(req, res) {
       return;
     }
     const plain = {};
-    for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'modelNews', 'watchModels']) if (typeof parsed[key] === 'boolean') plain[key] = parsed[key];
+    for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'modelNews', 'codexModels', 'watchModels']) if (typeof parsed[key] === 'boolean') plain[key] = parsed[key];
     if (parsed.hideSecrets && typeof parsed.hideSecrets === 'object') {
       const h = { ...cfg.hideSecrets, ...parsed.hideSecrets };
       plain.hideSecrets = { on: h.on === true, patterns: h.patterns !== false, words: cleanWords(h.words) };
@@ -4284,8 +4294,9 @@ async function handleRequest(req, res) {
       }
       if ('fixTurnLimits' in plain) cfg.fixTurnLimits = plain.fixTurnLimits;
       if ('helperModels' in plain) cfg.helperModels = plain.helperModels;
-      for (const key of ['hideSecrets', 'modelNews', 'watchModels']) if (key in plain) cfg[key] = plain[key];
+      for (const key of ['hideSecrets', 'modelNews', 'codexModels', 'watchModels']) if (key in plain) cfg[key] = plain[key];
       if (plain.syncApps) apps.syncSoon();
+      if ('codexModels' in plain && apps.isConnected('codex')) await apps.set('codex', true);
       if (parsed.testAlert === true) alerts.send('test', '', 'Plaz Proxy', 'Notifications are working.', { always: true });
       sendJson(res, 200, { ok: true, changed: plain, ...getPlatformSettingsInfo() });
       return;
@@ -4952,7 +4963,7 @@ async function handleRequest(req, res) {
   if (refusesKey()) return;
 
   if (req.method === 'GET' && /\/models\?(?:[^#]*&)?client_version=/.test(routeUrl)) {
-    await sendCodexModels(res, modeMatch ? requestMode : null);
+    await sendCodexModels(res, modeMatch ? requestMode : null, (/[?&]client_version=([\w.-]{1,40})/.exec(routeUrl) || [])[1] || '');
     return;
   }
 
@@ -5270,6 +5281,7 @@ server.listen(cfg.port, cfg.host, () => {
 });
 
 setTimeout(() => apps.syncSoon(), 1500).unref();
+setInterval(() => apps.noticeCodexLogin(), 5000).unref();
 
 setInterval(() => {
   if (cfg.watchModels === true) for (const mode of cfg.upstreams) fetchModelList(mode, 6 * 60 * 60_000).catch(() => {});

@@ -10,7 +10,7 @@
   <img alt="Discord" src="https://img.shields.io/badge/Discord-%40plazisthechosen.-5865F2?style=for-the-badge&logo=discord&logoColor=white" />
 </p>
 
-**Plaz Proxy v3.1.0**  
+**Plaz Proxy v3.1.1**  
 Keeps AI apps working when a provider is overloaded, and stops providers from quietly giving you a cheaper model.
 
 > **[Download Plaz-Proxy-Setup.exe](https://github.com/stoveez/Plaz-Proxy/releases/latest)**
@@ -73,9 +73,11 @@ Codex normally shows its own list of models. While it is connected, it gets the 
 - `GPT-6.3-Astra (My Provider)` always uses that provider, also in the middle of a chat. These show up when you have more than one provider. Another provider never steps in for them.
 - Names you gave under **Model names** are used. Blocked models are left out. Codex shows up to 100 models, shared fairly between your providers.
 
+To keep Codex's own list, turn off **Show my models in Codex** on the **Apps** page.
+
 Restart Codex once after connecting. Later changes arrive with your next message. This needs Codex 0.161 or newer.
 
-The Codex desktop app may hide models it doesn't know while you are not signed in. If some are missing, sign in with a ChatGPT account and restart it. Your messages still go to your own providers, and Plaz doesn't pass your ChatGPT login on to them.
+The Codex desktop app may hide models it doesn't know while you are not signed in. If some are missing, sign in with a ChatGPT account, wait a few seconds and restart it. The Codex card on the **Apps** page says when Codex last loaded its list, and how many models were in it. Your messages still go to your own providers, and Plaz doesn't pass your ChatGPT login on to them.
 
 ### Any app with any provider
 
@@ -269,6 +271,7 @@ Most people only need the app. Everything is stored in `config.json` in `%USERPR
 | `backupAfterFailures` | `3` | Failures before a backup takes over |
 | `trackUsage` | `true` | Count tokens and cost |
 | `syncApps` | `true` | Keep connected apps up to date |
+| `codexModels` | `true` | Give Codex the models of all your providers. `false` keeps Codex's own list |
 | `alerts` | `true` | Desktop notifications |
 | `spending` | none | `daily` and `monthly` in US dollars, `action` is `warn` or `stop` |
 | `lowCredit` | `1` | Warn when a key has less credit left; `0` turns it off |
@@ -311,7 +314,7 @@ Installed copies look for a new version once a day at the [GitHub releases](http
 To publish a version, raise it in `package.json`, `src/server.mjs`, `public/dashboard.html` and `tests/proxy.test.mjs`, describe it in `CHANGELOG.md`, and push a tag:
 
 ```bash
-git tag v3.1.0 && git push origin v3.1.0
+git tag v3.1.1 && git push origin v3.1.1
 ```
 
 `.github/workflows/release.yml` then builds the installer and creates the release. You can also publish a release with a new tag on the GitHub website, without a file: the installer is built and added within a few minutes. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.

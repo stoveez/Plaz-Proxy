@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 export const NOT_CHAT = /embed|image|audio|realtime|transcribe|tts|whisper|dall|moderation|rerank|video|sora|veo|imagen|ocr|guard/i;
 export const MOST_MODELS = 100;
+const SMALL_LIST_BYTES = 900_000;
 const DEFAULT_SIZE = 272_000;
 const CLAUDE_SIZE = 200_000;
 const LEVEL_TEXT = {
@@ -50,6 +51,32 @@ export function splitProvider(model, names) {
   return name ? { model: text.slice(0, -name.length - 1), provider: name } : null;
 }
 
+export function sizeLimitFor(version) {
+  const [, major, minor] = /^(\d+)\.(\d+)/.exec(String(version || '')) || [];
+  return Number(major) > 0 || Number(minor) >= 166 ? Infinity : SMALL_LIST_BYTES;
+}
+
+function fitTo(entries, limit) {
+  if (limit === Infinity) return entries;
+  const sizeOf = (entry) => Buffer.byteLength(JSON.stringify(entry)) + 200;
+  const slim = entries.map(({ model_messages, ...entry }) => entry);
+  const weights = slim.map(sizeOf);
+  const kept = new Set();
+  let used = 1000;
+  for (const [i, weight] of weights.entries()) {
+    if (used + weight > limit) continue;
+    used += weight;
+    kept.add(i);
+  }
+  return entries.flatMap((entry, i) => {
+    if (!kept.has(i)) return [];
+    const more = sizeOf(entry) - weights[i];
+    if (used + more > limit) return [slim[i]];
+    used += more;
+    return [entry];
+  });
+}
+
 export function createCodexModels({ providers, active, usableModels, listOf, labelFor, sizeOf, levelsOf, isBlocked, usedLately = () => false }) {
   const nameOf = (mode, id) => {
     const label = labelFor(mode, id);
@@ -72,7 +99,7 @@ export function createCodexModels({ providers, active, usableModels, listOf, lab
     return ids.map((id, at) => ({ id, at, rank: rank(mode, id) })).sort((a, b) => a.rank - b.rank || a.at - b.at).map((m) => m.id);
   }
 
-  function plan(only = null) {
+  function plan(only = null, most = MOST_MODELS) {
     const main = only || active();
     if (!main) return [];
     const row = (mode, id, suffix) => ({
@@ -80,14 +107,14 @@ export function createCodexModels({ providers, active, usableModels, listOf, lab
       id,
       name: suffix ? `${nameOf(mode, id)} (${mode.name})` : nameOf(mode, id),
       about: suffix ? `Always uses ${mode.name}.` : only ? `Uses ${mode.name}.` : `Uses the provider picked in Plaz, now ${mode.name}.`,
-      size: sizeOf(mode, id) || 0,
+      size: Math.floor(Number(sizeOf(mode, id)) || 0),
     });
     const several = !only && providers().length > 1;
     let own = modelsOf(main).map((id) => row(main, id));
     if (!own.length) own = [...official().models.values()].filter((m) => m.visibility === 'list' && !isBlocked(main, m.slug)).map((m) => row(main, m.slug));
     const groups = [own, ...(several ? providers().map((mode) => modelsOf(mode).map((id) => row(mode, id, true))) : [])];
     const taken = groups.map(() => 0);
-    let left = MOST_MODELS;
+    let left = most;
     for (let more = true; more && left > 0;) {
       more = false;
       groups.forEach((group, i) => {
@@ -130,9 +157,19 @@ export function createCodexModels({ providers, active, usableModels, listOf, lab
 
   return {
     tag: (only) => tagOf(plan(only)),
-    list(only) {
-      const rows = plan(only);
-      return { tag: tagOf(rows), body: { object: 'list', data: rows.map((r) => ({ id: r.slug, object: 'model', owned_by: 'plaz' })), models: rows.map(entryOf) } };
+    list(only, version = '') {
+      const limit = sizeLimitFor(version);
+      let rows = plan(only);
+      let models = fitTo(rows.map(entryOf), limit);
+      if (models.length < rows.length) {
+        const tag = tagOf(rows);
+        for (let most = models.length; models.length < rows.length && most > 0; most--) {
+          rows = plan(only, most);
+          models = fitTo(rows.map(entryOf), limit);
+        }
+        return { tag, body: { object: 'list', data: rows.map((r) => ({ id: r.slug, object: 'model', owned_by: 'plaz' })), models } };
+      }
+      return { tag: tagOf(rows), body: { object: 'list', data: rows.map((r) => ({ id: r.slug, object: 'model', owned_by: 'plaz' })), models } };
     },
   };
 }

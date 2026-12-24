@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.1.1 — No more empty model menu in Codex
+- One model with an unusual size no longer makes Codex throw away the whole list and show only "Custom".
+- Codex 0.161 to 0.165 refuse lists over 1 MB, so they now get a smaller one.
+- Plaz notices by itself when you sign in to Codex or sign out. Before, you had to press **Sync now**.
+- The Codex card on the **Apps** page says when Codex last loaded your models, and how many.
+- **Show my models in Codex** on the **Apps** page can be turned off to go back to Codex's own list.
+
 ## v3.1.0 — All your models in Codex
 - **Codex lists the models of all your providers**, under the names you see in Plaz, instead of its own built-in list. `GPT-6.3-Astra` follows the provider picked in Plaz. `GPT-6.3-Astra (My Provider)` always uses that one. Restart Codex once after this update. Needs Codex 0.161 or newer.
 - New names, new models and blocked models reach an open Codex with your next message.
