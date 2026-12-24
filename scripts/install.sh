@@ -15,7 +15,7 @@ fi
 mkdir -p "$TARGET"
 cp "$SOURCE/src/launcher.mjs" "$TARGET/launcher.mjs"
 node "$TARGET/launcher.mjs" --stop
-cp "$SOURCE"/src/*.mjs "$SOURCE/src/prompt-font.otf" "$SOURCE/windows/FINGERPRINT-LICENSES.txt" "$SOURCE/public/dashboard.html" "$TARGET/"
+cp "$SOURCE"/src/*.mjs "$SOURCE/src/prompt-font.otf" "$SOURCE/windows/FINGERPRINT-LICENSES.txt" "$SOURCE/src/codex-catalog.json" "$SOURCE/windows/CODEX-LICENSE.txt" "$SOURCE/public/dashboard.html" "$TARGET/"
 if [ -f "$SOURCE/windows/update-channel.json" ]; then cp "$SOURCE/windows/update-channel.json" "$TARGET/"; fi
 
 echo "Installed in $TARGET. Your providers and keys were not changed."

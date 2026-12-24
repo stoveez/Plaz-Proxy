@@ -1319,7 +1319,7 @@
   <aside class="rail">
     <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
           <path d="M4 12h4.5l2.5-5 3 10 2.5-5H20" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.0.0</span></p></div></div>
+        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.1.0</span></p></div></div>
     <nav class="nav" aria-label="Main"><span class="nav-drop" id="navDrop" aria-hidden="true"></span>
       <button class="nav-item" type="button" data-page="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg><span>Home</span><span class="nav-count" id="nav-home"></span></button>
       <button class="nav-item" type="button" data-page="providers" title="Providers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14M8 7.5v0M16 12v0M10 16.5v0"/></svg><span>Providers</span><span class="nav-count" id="nav-providers"></span></button>
@@ -1933,7 +1933,7 @@
     <ul class="names-list" id="namesList"></ul>
     <p class="field-hint" id="namesHint" role="status"></p>
     <div class="form-error" id="namesError" role="alert" hidden></div>
-  </div><footer class="modal-foot"><span class="settings-foot-note">Codex and Claude Code show their own model names.</span><button class="btn btn-accent" id="namesSave" type="submit">Save names</button></footer></form>
+  </div><footer class="modal-foot"><span class="settings-foot-note">Claude Code shows its own model names.</span><button class="btn btn-accent" id="namesSave" type="submit">Save names</button></footer></form>
 </section>
 
 <div class="modal-backdrop" id="shareBackdrop" hidden></div>
@@ -6226,6 +6226,7 @@
         : id === 'tools' ? a.unsupported || 'Tells programs like aider and Python scripts to use Plaz, through the OPENAI_BASE_URL setting of this PC.'
         : 'Not found on this PC.';
       main.append(el('div', 'app-name', a.name), el('div', 'app-note' + (bad ? ' bad' : ''), note));
+      if (a.tip) main.append(el('div', 'app-note', a.tip));
       const o = a.connected && openApps[id] && openApps[id].stale ? openApps[id] : null;
       if (o) main.append(el('div', 'app-note bad', o.canRestart ? 'Open since before the last change. Restart it to use the new settings.' : 'Open since before the last change. Close it and open it again.'));
       const side = el('div', 'app-side');

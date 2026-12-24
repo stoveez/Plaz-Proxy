@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.1.0 — All your models in Codex
+- **Codex lists the models of all your providers**, under the names you see in Plaz, instead of its own built-in list. `GPT-6.3-Astra` follows the provider picked in Plaz. `GPT-6.3-Astra (My Provider)` always uses that one. Restart Codex once after this update. Needs Codex 0.161 or newer.
+- New names, new models and blocked models reach an open Codex with your next message.
+- **Switching provider in the middle of a Codex chat** no longer fails with "encrypted content could not be verified". Only the thinking that the new provider can't read is left out.
+- Your ChatGPT account number is never passed on to other providers.
+
 ## v3.0.0 — Any app with any provider
 - **Every app works with every provider.** Plaz translates between Chat Completions, Responses, Claude Messages and Gemini, tools and thinking included. Claude Code works with GPT providers, Codex with Claude providers, and so on. Plaz finds out by itself what a provider understands and remembers it.
 - **Gemini CLI** can be connected on the Apps page. **Command line tools** points programs like aider and Python scripts to Plaz (Windows).

@@ -63,7 +63,7 @@ const READERS = {
         if (total === before) continue;
         before = total;
         const u = p.info.last_token_usage;
-        add(`${row.timestamp}|${total}`, { at: row.timestamp, model, plaz, input: count(u.input_tokens), cached: count(u.cached_input_tokens), output: count(u.output_tokens) });
+        add(`${row.timestamp}|${total}`, { at: row.timestamp, model: plaz ? model.replace(/@[^@/]+$/, '') : model, plaz, input: count(u.input_tokens), cached: count(u.cached_input_tokens), output: count(u.output_tokens) });
       }
     }
   },

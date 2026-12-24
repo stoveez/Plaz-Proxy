@@ -96,6 +96,29 @@ export function countTurns(json) {
   return field ? json[field].reduce((n, item) => n + cost(item), 0) : 0;
 }
 
+export const isUnreadableThinking = (text) => /invalid_encrypted_content|encrypted[_ ]content[^]{0,400}(could not|cannot|can't|not) be (verified|decrypted|parsed|read)|(verify|decrypt)[^]{0,60}encrypted[_ ]content/i.test(String(text || ''));
+
+const thinkingId = (item) => (item?.type === 'reasoning' && typeof item.encrypted_content === 'string' && item.encrypted_content ? createHash('sha256').update(item.encrypted_content).digest('base64url').slice(0, 16) : '');
+
+export const thinkingIds = (json) => (Array.isArray(json?.input) ? json.input.map(thinkingId).filter(Boolean) : []);
+
+export function withoutThinking(json, unreadable) {
+  if (!Array.isArray(json?.input) || !unreadable?.size) return null;
+  const input = [];
+  let dropped = 0;
+  for (const item of json.input) {
+    if (unreadable.has(thinkingId(item))) {
+      dropped++;
+      continue;
+    }
+    if (dropped && item && typeof item === 'object' && 'id' in item && ['message', 'function_call', 'custom_tool_call'].includes(item.type)) {
+      const { id, ...rest } = item;
+      input.push(rest);
+    } else input.push(item);
+  }
+  return dropped ? { json: { ...json, input }, dropped } : null;
+}
+
 export function foldTurns(json, most) {
   const field = listOf(json);
   if (!field) return null;

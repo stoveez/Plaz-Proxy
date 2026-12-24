@@ -10,7 +10,7 @@
   <img alt="Discord" src="https://img.shields.io/badge/Discord-%40plazisthechosen.-5865F2?style=for-the-badge&logo=discord&logoColor=white" />
 </p>
 
-**Plaz Proxy v3.0.0**  
+**Plaz Proxy v3.1.0**  
 Keeps AI apps working when a provider is overloaded, and stops providers from quietly giving you a cheaper model.
 
 > **[Download Plaz-Proxy-Setup.exe](https://github.com/stoveez/Plaz-Proxy/releases/latest)**
@@ -56,7 +56,7 @@ Open **Apps**. Plaz checks which apps are on your PC. Connect one, or choose **C
 
 | App | Good to know |
 | --- | --- |
-| Codex | |
+| Codex | Lists the models of all your providers. See [Codex and your models](#codex-and-your-models) |
 | OpenCode | |
 | Claude Code (terminal) | With a provider that has no Claude models, Plaz sets it to your main model |
 | Claude Desktop | Only shows Claude models, so your provider needs some |
@@ -64,6 +64,18 @@ Open **Apps**. Plaz checks which apps are on your PC. Connect one, or choose **C
 | DeepSeek Harness 0.3 or newer | |
 | Command line tools (Windows) | Sets `OPENAI_BASE_URL` and `OPENAI_API_KEY` for programs like aider and Python scripts |
 | Any OpenAI-compatible app or SDK | Paste the base URL and API key from the Apps page |
+
+### Codex and your models
+
+Codex normally shows its own list of models. While it is connected, it gets the list from Plaz instead:
+
+- `GPT-6.3-Astra` uses the provider picked in Plaz, and follows when you switch.
+- `GPT-6.3-Astra (My Provider)` always uses that provider, also in the middle of a chat. These show up when you have more than one provider. Another provider never steps in for them.
+- Names you gave under **Model names** are used. Blocked models are left out. Codex shows up to 100 models, shared fairly between your providers.
+
+Restart Codex once after connecting. Later changes arrive with your next message. This needs Codex 0.161 or newer.
+
+The Codex desktop app may hide models it doesn't know while you are not signed in. If some are missing, sign in with a ChatGPT account and restart it. Your messages still go to your own providers, and Plaz doesn't pass your ChatGPT login on to them.
 
 ### Any app with any provider
 
@@ -217,7 +229,7 @@ Your provider reports the name of the model that answers, and it can lie. The **
 
 Each provider has a **Request type**: **Automatic** finds out what works, or pick **Chat Completions** or **Responses** yourself. OpenCode only offers thinking up to high with Chat Completions, so Plaz adds the levels that each GPT model takes, up to max. Apps that send Responses, like Codex, are translated when you pick Chat Completions. It doesn't work the other way: an app that can only send Chat Completions keeps doing so.
 
-On the **Providers** page, **Model names** lets you call each model what you like, for example `GPT-6.3 Astra` instead of `gpt-6.3-astra`. OpenCode shows the new name, and other apps see it in the model list and can ask for it. Your provider always gets the real name, which also keeps working. Codex and Claude Code show their own names.
+On the **Providers** page, **Model names** lets you call each model what you like, for example `GPT-6.3 Astra` instead of `gpt-6.3-astra`. OpenCode shows the new name, and other apps see it in the model list and can ask for it. Your provider always gets the real name, which also keeps working. Codex shows the new names too. Claude Code shows its own names.
 
 ## Undo changes
 
@@ -299,7 +311,7 @@ Installed copies look for a new version once a day at the [GitHub releases](http
 To publish a version, raise it in `package.json`, `src/server.mjs`, `public/dashboard.html` and `tests/proxy.test.mjs`, describe it in `CHANGELOG.md`, and push a tag:
 
 ```bash
-git tag v3.0.0 && git push origin v3.0.0
+git tag v3.1.0 && git push origin v3.1.0
 ```
 
 `.github/workflows/release.yml` then builds the installer and creates the release. You can also publish a release with a new tag on the GitHub website, without a file: the installer is built and added within a few minutes. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.

@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { NOT_CHAT, splitProvider } from './codexmodels.mjs';
 
 const CODEX_PROVIDER = 'plaz';
 const OLD_PROVIDER = 'abdo';
@@ -14,6 +15,7 @@ const CLAUDE_SKILLS = CLAUDE_FAMILIES.map((f) => `ANTHROPIC_DEFAULT_${f}_MODEL_S
 const CLAUDE_MODEL = /(^|[/.])claude-(?:.*-)?(sonnet|opus|haiku|fable|mythos)\b/i;
 const MODELS_TTL_MS = 10 * 60_000;
 
+const NO_LIST = /^0\.160\./;
 export const APP_NAMES = { codex: 'Codex', opencode: 'OpenCode', claude: 'Claude Code', desktop: 'Claude Desktop', gemini: 'Gemini CLI', harness: 'DeepSeek Harness', tools: 'Command line tools' };
 const BLOCK_START = '# >>> Plaz Proxy (managed, do not edit)';
 const BLOCK_END = '# <<< Plaz Proxy';
@@ -194,6 +196,33 @@ function desktopManaged() {
   return exists('/etc/claude-desktop/managed-settings.json');
 }
 
+function codexSignedIn() {
+  try {
+    const { tokens } = JSON.parse(readAppFile(path.join(appPaths.codexDir(), 'auth.json')));
+    return !!(tokens?.access_token && tokens.refresh_token);
+  } catch {
+    return false;
+  }
+}
+
+function codexVersion() {
+  try {
+    let dir = path.join(appPaths.codexDir(), 'sessions');
+    for (let depth = 0; depth < 3; depth++) dir = path.join(dir, fs.readdirSync(dir).filter((n) => /^\d+$/.test(n)).sort().at(-1));
+    const newest = fs.readdirSync(dir).filter((n) => n.endsWith('.jsonl')).sort().at(-1);
+    const fd = fs.openSync(path.join(dir, newest), 'r');
+    try {
+      const start = Buffer.alloc(8192);
+      const size = fs.readSync(fd, start, 0, start.length, 0);
+      return /"cli_version"\s*:\s*"([^"]+)"/.exec(start.toString('utf8', 0, size))?.[1] || '';
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return '';
+  }
+}
+
 export function createApps(deps) {
   const { port, clientKey, providers, active, usableModels, previous, log } = deps;
   const savePrevious = (value) => { if (!preview) deps.savePrevious(value); };
@@ -225,7 +254,7 @@ export function createApps(deps) {
     if (ids.includes(last)) return last;
     const score = (id) => {
       const name = id.split('/').at(-1);
-      if (/embed|image|audio|realtime|transcribe|tts|whisper|dall|moderation|rerank|video|sora|veo|imagen|ocr|guard/i.test(name)) return -1000;
+      if (NOT_CHAT.test(name)) return -1000;
       return (/mini|nano|lite|luna|flash|small|instant|haiku|air/i.test(name) ? -100 : 0) + Math.min(99, Number(/(\d+(?:\.\d+)?)/.exec(name)?.[1]) || 0);
     };
     return [...ids].sort((a, b) => score(b) - score(a))[0];
@@ -241,8 +270,8 @@ export function createApps(deps) {
       const wasConnected = isOurs || provider === CODEX_PROVIDER;
       if (!connect && !wasConnected && !own.size) return false;
       const before = wasConnected ? previous('codex') : provider;
-      const names = providers().length > 1 ? providers() : [];
-      const extras = names.map((mode) => ({ id: `plaz-${mode.name}`, name: `Plaz Proxy (${mode.name})`, url: providerUrl(mode) }));
+      const several = providers().length > 1 ? providers() : [];
+      const extras = several.map((mode) => ({ id: `plaz-${mode.name}`, name: `Plaz Proxy (${mode.name})`, url: providerUrl(mode) }));
       const keep = wasConnected && extras.some((x) => x.id === provider) ? provider : CODEX_PROVIDER;
       const target = connect ? keep : before;
       if (connect || wasConnected) {
@@ -250,7 +279,15 @@ export function createApps(deps) {
         if (at >= 0) top.splice(at, 1, ...(line ? [line] : []));
         else if (line) top.unshift(line);
       }
+      const names = providers().map((mode) => mode.name);
+      const formerly = [...own].map((id) => /^plaz-(.+)$/.exec(id)?.[1]).filter(Boolean);
+      const modelAt = top.findIndex((line) => /^\s*model\s*=/.test(line));
+      const saved = /^(\s*model\s*=\s*)(["'])([^"']+)\2(.*)$/.exec(top[modelAt] || '');
+      const picked = saved && splitProvider(saved[3], connect ? formerly.filter((name) => !names.includes(name)) : [...new Set([...names, ...formerly])]);
+      if (picked) top[modelAt] = `${saved[1]}${JSON.stringify(picked.model)}${saved[4]}`;
       const entries = [{ id: CODEX_PROVIDER, name: 'Plaz Proxy', url: `${appUrl('codex')}/v1` }, ...(hadOldBlock ? [{ id: OLD_PROVIDER, name: 'Plaz Proxy', url: `${appUrl('codex')}/v1` }] : []), ...extras];
+      const signedIn = connect && codexSignedIn();
+      const lists = connect && !NO_LIST.test(codexVersion());
       const block = connect
         ? entries.map(({ id, name, url }) => [
             `[model_providers.${/^[A-Za-z0-9_-]+$/.test(id) ? id : JSON.stringify(id)}]`,
@@ -258,7 +295,8 @@ export function createApps(deps) {
             `base_url = ${JSON.stringify(url)}`,
             'wire_api = "responses"',
             `experimental_bearer_token = ${JSON.stringify(localKey())}`,
-            'requires_openai_auth = false',
+            `requires_openai_auth = ${signedIn}`,
+            ...(lists ? [`model_catalog_url = ${JSON.stringify(`${url}/models`)}`] : []),
             'supports_websockets = false',
             'request_max_retries = 2',
             'stream_max_retries = 2',
@@ -267,7 +305,8 @@ export function createApps(deps) {
         : '';
       const next = [top.join('\n').trim(), body.join('\n').trim(), block].filter(Boolean).join('\n\n') + '\n';
       if (connect && !wasConnected) savePrevious({ codex: before });
-      return writeAppFile(file, next.replace(/\n/g, text.includes('\r\n') ? '\r\n' : '\n'), wasConnected ? '' : text);
+      const restart = connect && wasConnected && ['model_catalog_url', 'requires_openai_auth = true'].some((part) => text.includes(part) !== next.includes(part));
+      return writeAppFile(file, next.replace(/\n/g, text.includes('\r\n') ? '\r\n' : '\n'), wasConnected ? '' : text) && (restart ? 'restart' : true);
     },
   };
 
@@ -741,6 +780,7 @@ export function createApps(deps) {
       name: APP_NAMES[id],
       connected: check(app.connected),
       installed: check(app.installed),
+      ...(id === 'codex' && check(app.connected) && !codexSignedIn() ? { tip: 'If the Codex app hides some of your models, sign in to it with a ChatGPT account and restart it. Plaz still sends everything to your own providers.' } : {}),
       ...(notes.get(id) ? { note: notes.get(id).text, noteOk: notes.get(id).ok, syncedAt: notes.get(id).at } : {}),
     }]));
     if (!deps.environment?.supported && !list.tools.connected) list.tools.unsupported = 'Only Windows lets Plaz set this for you. On this computer, set OPENAI_BASE_URL and OPENAI_API_KEY yourself with the address and key on this page.';
@@ -816,7 +856,7 @@ export function createApps(deps) {
           notes.set(id, { ok: true, at: new Date().toISOString(), text: '' });
           results[id] = updated ? 'updated' : 'same';
           if (updated) {
-            if (!reached) changed.set(id, Date.now());
+            if (!reached || updated === 'restart') changed.set(id, Date.now());
             log({ event: 'app_synced', app: id });
           }
         } catch (e) {
@@ -873,5 +913,5 @@ export function createApps(deps) {
     timer.unref?.();
   }
 
-  return { ids: Object.keys(apps), isConnected: (id) => !!apps[id] && check(apps[id].connected), changedAt: (id) => changed.get(id) || 0, outOfDate, mainModel, geminiModel: () => /^GEMINI_MODEL=(.+)$/m.exec(splitBlock(readAppFile(appPaths.geminiEnv())).block)?.[1] || '', info, set, connectAll, syncNow, syncSoon, replaceKey };
+  return { ids: Object.keys(apps), isConnected: (id) => !!apps[id] && check(apps[id].connected), changedAt: (id) => changed.get(id) || 0, outOfDate, mainModel, levelsOf, geminiModel: () => /^GEMINI_MODEL=(.+)$/m.exec(splitBlock(readAppFile(appPaths.geminiEnv())).block)?.[1] || '', info, set, connectAll, syncNow, syncSoon, replaceKey };
 }

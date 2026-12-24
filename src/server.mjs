@@ -57,7 +57,7 @@ import { TranslateError, fieldToDrop, hasTaggedReasoning, isResponsesPath, isRou
 import { FORMATS, FORMAT_NAMES, convertRequest, endpointUrl, fieldRefused, formatOf, guessTokens, orderFor, readGeminiPath, stripCarriedThinking } from './bridge.mjs';
 import { OLD_LOGS, PROVIDER_ID_HEADERS } from './history.mjs';
 import { ScoreStore } from './scores.mjs';
-import { foldTurns, isSessionLimit, isTurnLimit, renewSession, reportedLimit, sessionOf } from './turns.mjs';
+import { foldTurns, isSessionLimit, isTurnLimit, isUnreadableThinking, renewSession, reportedLimit, sessionOf, thinkingIds, withoutThinking } from './turns.mjs';
 import { createBalances, showAmount } from './balance.mjs';
 import { cleanSpending, createSpending } from './spending.mjs';
 import { createUndo, settingsBefore } from './undo.mjs';
@@ -65,6 +65,7 @@ import { createTraffic, measureAddress } from './traffic.mjs';
 import { cleanWords, createSecrets } from './secrets.mjs';
 import { createEnvironment } from './environment.mjs';
 import { createModelNews } from './modelnews.mjs';
+import { createCodexModels, splitProvider } from './codexmodels.mjs';
 import { readPastAside } from './pastuse.mjs';
 import { createFingerprint } from './fingerprint.mjs';
 import { UsageStore, cleanPrice, cleanPrices, cleanProviderPrices, localDay, mergeUsage, readListedPrice, readUsage } from './usage.mjs';
@@ -76,7 +77,7 @@ for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('ABDO_')) process.env[`PLAZ_${name.slice(5)}`] ??= value;
 }
 
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 
 const DEFAULTS = {
   host: '127.0.0.1',
@@ -252,6 +253,11 @@ function cleanModelNames(raw) {
     if (id.trim() && name && name !== id.trim()) out[id.trim()] = name;
   }
   return out;
+}
+
+function usableModelsOf(mode, listed) {
+  const blocked = effectiveBlockedModels(mode);
+  return [...new Set([mode.model, ...(mode.allowedModels || listed)].filter(Boolean))].filter((id) => !findBlockedRule(blocked, id)).slice(0, 3000);
 }
 
 const modelLabel = (mode, id) => mode?.modelNames?.[id] || id;
@@ -754,10 +760,7 @@ const apps = createApps({
   active: (app) => pinnedMode(app) || defaultMode(),
   lastModel: (mode) => lastModels.get(mode.name),
   listModels: async (mode) => (await fetchModelList(mode, 60_000))?.map((m) => String(m?.id || '')).filter(Boolean),
-  usableModels(mode, listed) {
-    const blocked = effectiveBlockedModels(mode);
-    return [...new Set([mode.model, ...(mode.allowedModels || listed)].filter(Boolean))].filter((id) => !findBlockedRule(blocked, id)).slice(0, 3000);
-  },
+  usableModels: usableModelsOf,
   speaks: speaksOf,
   labelFor: modelLabel,
   previous: (app) => savedConfig().appPrevious?.[app] ?? null,
@@ -1117,6 +1120,7 @@ const routing = createRouting({
 
 const freshLists = new Map();
 const LIST_MS = 10 * 60_000;
+const CODEX_WAIT_MS = 3000;
 const listId = (mode) => `${apiBase(mode)}\n${mode.bearerToken || ''}`;
 
 function keepList(mode, list) {
@@ -1127,6 +1131,27 @@ function keepList(mode, list) {
 }
 
 const askingLists = new Map();
+const listedBy = (mode, id) => !!freshLists.get(listId(mode))?.list.some((m) => m?.id === id);
+
+const codexModels = createCodexModels({
+  providers: () => cfg.upstreams,
+  active: () => pinnedMode('codex') || defaultMode(),
+  usableModels: usableModelsOf,
+  listOf: (mode) => freshLists.get(listId(mode))?.list,
+  labelFor: modelLabel,
+  sizeOf: contextSizeOf,
+  levelsOf: apps.levelsOf,
+  isBlocked: (mode, id) => !!findBlockedRule(effectiveBlockedModels(mode), id),
+  usedLately: (provider, id) => usageStore.usedLately(provider, id),
+});
+
+async function sendCodexModels(res, only) {
+  const asked = (only ? [only] : cfg.upstreams).map((mode) => fetchModelList(mode).catch(() => null));
+  await Promise.race([Promise.all(asked), new Promise((r) => setTimeout(r, CODEX_WAIT_MS))]);
+  const { tag, body } = codexModels.list(only);
+  res.setHeader('etag', tag);
+  sendJson(res, 200, body);
+}
 
 async function fetchModelList(mode, maxAge = LIST_MS) {
   const id = listId(mode);
@@ -2313,6 +2338,7 @@ function buildUpstreamHeaders(req, bodyLen, upstream, bridge = null) {
   for (const k of ['x-api-key', 'api-key', 'x-goog-api-key']) if (matchesClientKey(out[k])) delete out[k];
   const bearer = /^Bearer\s+(.+)$/i.exec(String(out.authorization || '').trim())?.[1].trim();
   if (bearer && (matchesClientKey(bearer) || /^local-(plaz|abdo)$/.test(bearer))) delete out.authorization;
+  if (!/(^|\.)(openai|chatgpt)\.com$/.test(new URL(upstream?.baseUrl || 'http://x').hostname)) delete out['chatgpt-account-id'];
   if (upstream?.bearerToken) {
     // Upstream-specific key: Codex only needs a placeholder bearer token to
     // talk to this local proxy; the real credential is injected per upstream.
@@ -2752,6 +2778,34 @@ function adaptHistory(ctx, req, up, sent, text) {
   return false;
 }
 
+const unreadable = new Map();
+
+function dropUnreadable(req, up, source) {
+  const known = unreadable.get(up.baseUrl);
+  if (!known || formatOf(req.url) !== 'responses') return source;
+  try {
+    const shorter = withoutThinking(JSON.parse(source.toString('utf8')), known);
+    return shorter ? Buffer.from(JSON.stringify(shorter.json)) : source;
+  } catch {
+    return source;
+  }
+}
+
+function forgetUnreadable(ctx, req, up, sent, failure) {
+  if (failure.status !== 400 || sent.bridge || formatOf(req.url) !== 'responses' || !isUnreadableThinking(failure.text)) return false;
+  let ids = [];
+  try {
+    ids = thinkingIds(JSON.parse(sent.body.toString('utf8')));
+  } catch {}
+  if (!ids.length) return false;
+  const known = unreadable.get(up.baseUrl) || new Set();
+  for (const id of ids) known.add(id);
+  while (known.size > 20_000) known.delete(known.values().next().value);
+  unreadable.set(up.baseUrl, known);
+  logEvent({ id: ctx.stats.id, event: 'thinking_dropped', mode: up.name, model: ctx.stats.upstreamModel, count: ids.length, reason: 'provider cannot read thinking from another provider' });
+  return true;
+}
+
 const noEffortNone = new Set();
 const effortId = (ctx, up) => `${up.baseUrl}\n${ctx.stats.upstreamModel || ctx.stats.model}`;
 
@@ -2771,7 +2825,7 @@ function dropEffortNone(ctx, req, up, source) {
 }
 
 function prepareAttempt(ctx, req, up, original) {
-  const shaped = shapeHistory(ctx, req, up, dropEffortNone(ctx, req, up, original));
+  const shaped = shapeHistory(ctx, req, up, dropUnreadable(req, up, dropEffortNone(ctx, req, up, original)));
   return { ...prepareRoute(ctx, req, up, shaped.source), source: original, headers: shaped.headers };
 }
 
@@ -2855,6 +2909,7 @@ function adaptAttempt(ctx, req, up, sent, failure) {
     logEvent({ id: ctx.stats.id, event: 'effort_dropped', mode: up.name, model: ctx.stats.upstreamModel, reason: 'provider does not accept thinking turned off' });
     return true;
   }
+  if (req.method === 'POST' && forgetUnreadable(ctx, req, up, sent, failure)) return true;
   if (failure.status >= 400 && failure.status < 500 && adaptHistory(ctx, req, up, sent, failure.text)) return true;
   const client = req.method === 'POST' ? formatOf(req.url) : '';
   if (!client || ctx.stats.app === 'fp') return false;
@@ -4880,16 +4935,24 @@ async function handleRequest(req, res) {
     req.url = routeUrl;
   }
   const gemini = readGeminiPath(routeUrl);
+  let chosen = false;
 
   if (!requestMode) {
     sendJson(res, 503, { error: { type: 'invalid_request_error', code: 'setup_needed', message: 'Plaz Proxy has no provider yet. Open the Plaz Proxy app and add one.' } });
     return;
   }
 
-  if (cfg.clientKey && requestMode.bearerToken && !trying && !checking && !hasValidClientKey(req)) {
+  const refusesKey = () => {
+    if (!cfg.clientKey || !requestMode.bearerToken || trying || checking || hasValidClientKey(req)) return false;
     wrongKey = { at: Date.now(), app: app.id };
     logEvent({ event: 'client_key_rejected', path: urlPath.slice(0, 200), mode: requestMode.name });
     sendJson(res, 401, { error: { type: 'invalid_request_error', code: 'invalid_client_key', message: 'Wrong or missing Plaz Proxy client key. Use the clientKey value from config.json as the API key in your app, or copy it from Settings in the Plaz Proxy app.' } });
+    return true;
+  };
+  if (refusesKey()) return;
+
+  if (req.method === 'GET' && /\/models\?(?:[^#]*&)?client_version=/.test(routeUrl)) {
+    await sendCodexModels(res, modeMatch ? requestMode : null);
     return;
   }
 
@@ -4992,6 +5055,32 @@ async function handleRequest(req, res) {
       return;
     }
     const read = parseStreamFlag(req.method, routeUrl, bodyBuf);
+    if (!modeMatch && read.isJson && read.model.includes('@') && !listedBy(requestMode, read.model)) {
+      const picked = splitProvider(read.model, cfg.upstreams.map((m) => m.name));
+      const rewritten = picked && rewriteBodyModel(bodyBuf, picked.model);
+      if (rewritten) {
+        bodyBuf = rewritten.buf;
+        read.model = picked.model;
+        requestMode = getMode(picked.provider);
+        chosen = true;
+        stats.mode = requestMode.name;
+        stats.upstream = requestMode.name;
+        if (refusesKey()) {
+          stats.outcome = 'bad_request';
+          return;
+        }
+      } else if (app.id === 'codex' && freshLists.has(listId(requestMode)) && !/@(\d{8}|default|latest)$/.test(read.model)) {
+        const gone = read.model.slice(read.model.lastIndexOf('@') + 1);
+        const message = `Plaz has no provider called "${gone}" any more. Pick another model in Codex.`;
+        stats.outcome = 'bad_request';
+        stats.model = read.model;
+        stats.blockReason = message;
+        stats.httpStatusToClient = 400;
+        refuse(req, res, { type: 'invalid_request_error', code: 'unknown_provider', message });
+        return;
+      }
+    }
+    if (stats.app === 'codex' || modeMatch) res.setHeader('x-models-etag', codexModels.tag(modeMatch ? requestMode : null));
     const real = read.isJson ? namedModel(requestMode, read.model) || cfg.upstreams.map((m) => namedModel(m, read.model)).find(Boolean) : '';
     if (real) {
       const rewritten = rewriteBodyModel(bodyBuf, real);
@@ -5092,8 +5181,8 @@ async function handleRequest(req, res) {
       mode: requestMode,
       body: outBody,
       wanted: upstreamModel,
-      allowBackup: !modeMatch && stats.usageExpected && !isCompressed,
-      share: !pinned,
+      allowBackup: !modeMatch && !chosen && stats.usageExpected && !isCompressed,
+      share: !pinned && !chosen,
       session: ['off', 'requests'].includes(cfg.sharing || 'off') ? '' : stats.chat,
       overLimit: (provider, m) => stoppedBy(provider, [m, ...normalized.fallbacks]),
     });
