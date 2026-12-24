@@ -21,6 +21,7 @@ const NAMED = {
   alerts: 'Changed notifications',
   fixTurnLimits: 'Changed the long chat setting',
   hideSecrets: 'Changed what is hidden from providers',
+  namedOnly: 'Changed what happens to answers without a model name',
   helperModels: 'Changed how blocked background requests are handled',
 };
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

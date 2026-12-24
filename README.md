@@ -10,7 +10,7 @@
   <img alt="Discord" src="https://img.shields.io/badge/Discord-%40plazisthechosen.-5865F2?style=for-the-badge&logo=discord&logoColor=white" />
 </p>
 
-**Plaz Proxy v3.1.6**  
+**Plaz Proxy v3.1.7**  
 Keeps AI apps working when a provider is overloaded, and stops providers from quietly giving you a cheaper model.
 
 > **[Download Plaz-Proxy-Setup.exe](https://github.com/stoveez/Plaz-Proxy/releases/latest)**
@@ -107,13 +107,14 @@ client = OpenAI(base_url="http://127.0.0.1:8787/v1", api_key="YOUR_CLIENT_KEY")
 Some providers switch you to a cheaper model when they are busy. Plaz Proxy checks both sides:
 
 - **Requests:** blocked models are refused, including dated, prefixed and `:free` variants, fallback lists, and compressed requests.
-- **Answers:** if the provider reports a different model than the one you asked for, the answer is stopped. Streaming requests are retried twice first, in case the right model comes back.
+- **Answers:** if the provider reports a different model than the one you asked for, the answer is stopped. Plaz looks at the answer itself and at the headers around it, including the note LiteLLM adds when it used its own fallback. Streaming requests are retried twice first, in case the right model comes back.
+- **No name:** some providers don't say which model answered. **Stop answers without a model name** stops those too. It is off by default, because a provider that never says it would stop working.
 
 Dated names and similar variants of the same model are accepted. If your provider uses its own name for the right model, click **Allow this model** on the **Model blocker** page.
 
 The **Usage & requests** page shows the model you asked for next to the model that answered. A mismatch is marked in red.
 
-**Limit:** the guard relies on the model name the provider reports. It can't catch a provider that swaps the model and lies about the name, or one that reports no name.
+**Limit:** the guard relies on what the provider reports. It can't catch a provider that swaps the model and lies about the name. The **Fingerprint** page can help you find those.
 
 Block whole families with `*`, for example `*-luna*`. All of this is on the **Model blocker** page.
 
@@ -315,7 +316,7 @@ Installed copies look for a new version once a day at the [GitHub releases](http
 To publish a version, raise it in `package.json`, `src/server.mjs`, `public/dashboard.html` and `tests/proxy.test.mjs`, describe it in `CHANGELOG.md`, and push a tag:
 
 ```bash
-git tag v3.1.6 && git push origin v3.1.6
+git tag v3.1.7 && git push origin v3.1.7
 ```
 
 `.github/workflows/release.yml` then builds the installer and creates the release. You can also publish a release with a new tag on the GitHub website, without a file: the installer is built and added within a few minutes. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.

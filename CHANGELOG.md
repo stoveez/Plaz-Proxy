@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.1.7 — Catches more fallbacks
+- **The model blocker checks more places.** It used to miss a swap when only the headers around an answer admitted it, when the provider sent a normal answer as plain text or as a stream nobody asked for, or when a second header named another model.
+- **LiteLLM fallbacks are caught.** Many providers run on it. It reports when its own fallback model answered, even if the answer still carries the name you asked for. Plaz now asks again, and stops the answer if it happens again.
+- **More cheaper names are recognized**, for example gpt-6-terra when you asked for gpt-6, or a small size of the same model.
+- **New switch under Model blocker: Stop answers without a model name.** Off by default. Some providers never say which model answered, and those stop working with it on.
+
 ## v3.1.6 — Smoother and quicker animations
 - **Animations no longer stutter.** Plaz blurred the background behind every card and redrew parts of Home for each frame, all the time. That is gone, and all movement now runs on the graphics card.
 - **They are also shorter.** Pages change and dropdowns open in roughly half the time.

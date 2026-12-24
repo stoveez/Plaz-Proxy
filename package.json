@@ -1,6 +1,6 @@
 {
   "name": "plaz-proxy",
-  "version": "3.1.6",
+  "version": "3.1.7",
   "description": "Local retry proxy, model guard and desktop app for OpenAI-compatible and Claude-compatible apps.",
   "type": "module",
   "license": "MIT",

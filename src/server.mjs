@@ -77,7 +77,7 @@ for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('ABDO_')) process.env[`PLAZ_${name.slice(5)}`] ??= value;
 }
 
-const VERSION = '3.1.6';
+const VERSION = '3.1.7';
 
 const DEFAULTS = {
   host: '127.0.0.1',
@@ -115,6 +115,7 @@ const DEFAULTS = {
   alerts: true,
   fixTurnLimits: true,
   helperModels: false,
+  namedOnly: false,
   hideSecrets: { on: false, patterns: true, words: [] },
   modelNews: true,
   codexModels: true,
@@ -200,16 +201,24 @@ function findBlockedRule(list, model) {
   return null;
 }
 
-const CHEAPER_WORDS = /^(mini|nano|micro|lite|light|flash|small|tiny|haiku|luna|instant|fast|turbo|air|distill|distilled|\d+b)$/;
+const CHEAPER_WORDS = /^(mini|nano|micro|lite|light|flash|small|tiny|haiku|luna|terra|spark|flashlite|instant|fast|turbo|air|distill|distilled|\d+b)$/;
 const EFFORT_WORDS = /^(minimal|low|medium|high|xhigh|max|thinking|reasoning|online|fast)$/;
+
+const FAMILY_WORDS = /^(gpt|claude|gemini|gemma|deepseek|llama|kimi|glm|grok|mistral|minimax|qwen\d*)$/;
+const wordsOf = (value) => canonicalModel(value).split(/[^a-z0-9]+/).filter(Boolean);
 
 function isSameModel(requested, served) {
   const want = baseModel(requested);
   const got = baseModel(served);
-  if (!want || !got || want === got) return true;
-  if (got.startsWith(`${want}-`)) return !got.slice(want.length + 1).split('-').some((word) => CHEAPER_WORDS.test(word));
-  if (want.startsWith(`${got}-`)) return want.slice(got.length + 1).split('-').every((word) => EFFORT_WORDS.test(word));
-  return false;
+  if (!want || !got) return true;
+  const asked = wordsOf(requested);
+  const sized = asked.some((word) => /^\d+b$/.test(word)) || want !== got;
+  const extra = wordsOf(served).filter((word) => !asked.includes(word) && (sized || !/^\d+b$/.test(word)));
+  if (want === got || got.startsWith(`${want}-`)) return !extra.some((word) => CHEAPER_WORDS.test(word) || FAMILY_WORDS.test(word));
+  if (!want.startsWith(`${got}-`)) return false;
+  const missing = want.slice(got.length + 1).split('-');
+  if (missing.includes('max') && /qwen|codex/.test(got)) return false;
+  return missing.every((word) => EFFORT_WORDS.test(word));
 }
 
 function servedModelOf(json) {
@@ -217,6 +226,26 @@ function servedModelOf(json) {
     if (typeof value === 'string' && value.trim()) return value.trim();
   }
   return '';
+}
+
+const MODEL_HEADERS = ['openai-model', 'x-openai-model', 'x-served-model', 'x-upstream-model', 'x-model'];
+const OWN_FALLBACK = 'unnamed fallback model';
+
+function servedNamesOf(json) {
+  const names = [servedModelOf(json)];
+  for (const headers of [json?.headers, json?.response?.headers]) {
+    if (!headers || typeof headers !== 'object') continue;
+    for (const [key, value] of Object.entries(headers)) if (/^(x-)?openai-model$/i.test(key)) names.push(String([value].flat()[0] ?? '').trim());
+  }
+  return names.filter(Boolean);
+}
+
+const headerNamesOf = (headers) => MODEL_HEADERS.map((h) => (headers.get(h) || '').trim()).filter(Boolean);
+const fellBack = (headers) => Number(headers.get('x-litellm-attempted-fallbacks')) > 0;
+const tellingName = (requested, names) => names.find((name) => !isSameModel(requested, name)) || names[0] || '';
+
+function streamedNames(text) {
+  return text.split(/\r?\n\r?\n/).flatMap((raw) => servedNamesOf(parseSseEvent(raw).json));
 }
 
 function normalizeAllowedServed(raw) {
@@ -657,6 +686,7 @@ function getPlatformSettingsInfo() {
     alerts: cfg.alerts !== false,
     fixTurnLimits: cfg.fixTurnLimits !== false,
     helperModels: cfg.helperModels === true,
+    namedOnly: cfg.namedOnly === true,
     modelNews: cfg.modelNews !== false,
     codexModels: cfg.codexModels !== false,
     watchModels: cfg.watchModels === true,
@@ -945,9 +975,9 @@ async function checkApi(api, mode, model, signal) {
         reply = JSON.parse(text);
       } catch {}
       if (!reply || reply.error) return fail(reply ? (isAppRefused(reply.error) ? 'app-only' : 'error') : 'unsupported', reply ? describeHealthError(0, reply.error) : 'No readable answer.');
-      return { api: api.id, state: 'ok', ms: Math.round(nowMs() - started), servedModel: servedModelOf(reply) || servedModelFromHeaders(res.headers) || null };
+      return { api: api.id, state: 'ok', ms: Math.round(nowMs() - started), servedModel: tellingName(model, [...servedNamesOf(reply), ...headerNamesOf(res.headers), ...(fellBack(res.headers) ? [OWN_FALLBACK] : [])]) || null };
     }
-    let servedModel = servedModelFromHeaders(res.headers);
+    const names = headerNamesOf(res.headers);
     let firstMs = 0;
     let answered = false;
     const scanner = new SseScanner();
@@ -955,7 +985,7 @@ async function checkApi(api, mode, model, signal) {
     for await (const part of res.body) {
       for (const raw of scanner.push(decoder.decode(part, { stream: true }))) {
         const ev = parseSseEvent(raw);
-        servedModel = servedModelOf(ev.json) || servedModel;
+        for (const name of servedNamesOf(ev.json)) if (!names.includes(name)) names.push(name);
         const failure = failureEventInfo(ev);
         if (failure) return fail(isAppRefused(failure.error) ? 'app-only' : 'error', describeHealthError(0, failure.error));
         if (!isPreludeEvent(ev.type, ev.json)) {
@@ -965,7 +995,7 @@ async function checkApi(api, mode, model, signal) {
       }
     }
     if (!answered) return fail('error', 'The provider closed the connection without answering.');
-    return { api: api.id, state: 'ok', ms: firstMs, servedModel: servedModel || null };
+    return { api: api.id, state: 'ok', ms: firstMs, servedModel: tellingName(model, fellBack(res.headers) ? [...names, OWN_FALLBACK] : names) || null };
   } catch (e) {
     if (signal.aborted) return fail('error', 'No answer within 45 seconds.');
     return fail('error', `Could not connect (${e?.cause?.code || e?.name || 'network error'}).`);
@@ -1764,6 +1794,19 @@ function checkServedModel(mode, requested, served) {
   return allowed ? null : { rule: 'served_mismatch', served, matched: null };
 }
 
+function checkProof(mode, requested, headers, stats) {
+  if (cfg.modelGuard === 'strict' && fellBack(headers)) {
+    const swap = checkServedModel(mode, requested || 'any', OWN_FALLBACK);
+    if (swap) return { ...swap, rule: 'served_fallback' };
+  }
+  if (cfg.modelGuard !== 'off' && cfg.namedOnly && !stats.servedModel && stats.usageExpected && stats.app !== 'fp') return { rule: 'served_unnamed', served: '', matched: null };
+  return null;
+}
+
+const swapReason = (swap, wanted) => swap.rule === 'served_unnamed' ? 'provider did not say which model answered'
+  : swap.rule === 'served_fallback' ? 'provider said it used its own fallback model'
+  : `provider answered with ${swap.served} instead of ${wanted || 'the requested model'}`;
+
 function isMismatch(stats) {
   const wanted = stats.upstreamModel || stats.model;
   if (!stats.servedModel || !wanted || isSameModel(wanted, stats.servedModel)) return false;
@@ -1771,13 +1814,14 @@ function isMismatch(stats) {
   return !Object.entries(allowed).some(([from, list]) => baseModel(from) === baseModel(wanted) && list.some((m) => baseModel(m) === baseModel(stats.servedModel)));
 }
 
-function servedModelFromHeaders(headers) {
-  return headers.get('openai-model') || headers.get('x-served-model') || headers.get('x-upstream-model') || headers.get('x-model') || '';
-}
-
 function recordModelSwap(stats, mode, swap) {
   const wanted = stats.upstreamModel || stats.model;
-  const message = swap.rule === 'served_blocked'
+  if (swap.served) stats.servedModel = swap.served;
+  const message = swap.rule === 'served_unnamed'
+    ? `Provider "${mode.name}" did not say which model answered. The answer was stopped, because "Stop answers without a model name" is on under Model blocker in the Plaz Proxy app.`
+    : swap.rule === 'served_fallback'
+    ? `Provider "${mode.name}" reported that "${wanted}" failed and its own fallback model answered. The answer was stopped. If you trust that fallback, allow it from Model blocker in the Plaz Proxy app.`
+    : swap.rule === 'served_blocked'
     ? `Provider "${mode.name}" answered with blocked model "${swap.served}"${wanted ? ` instead of "${wanted}"` : ''}. The answer was stopped.`
     : `Provider "${mode.name}" answered with "${swap.served}" instead of "${wanted}". The answer was stopped. If these are the same model, allow it from Blocked models in the Plaz Proxy app.`;
   stats.outcome = 'model_swapped';
@@ -1786,8 +1830,8 @@ function recordModelSwap(stats, mode, swap) {
   stats.blockedBy = swap.matched || undefined;
   stats.blockReason = message;
   logEvent({ id: stats.id, event: 'model_blocked', mode: mode.name, model: stats.model || '', requestedUpstream: wanted, upstreamModel: swap.served, rule: swap.rule, matched: swap.matched || undefined, code: 'model_swapped', path: stats.path, message });
-  alerts.send('wrong-model', `${mode.name} ${swap.served}`, 'Wrong model blocked', `${mode.name} answered with ${swap.served}${wanted ? ` instead of ${wanted}` : ''}. Plaz stopped it.`);
-  return { type: 'invalid_request_error', code: 'model_swapped', message, requested_model: wanted || null, served_model: swap.served };
+  alerts.send('wrong-model', `${mode.name} ${swap.served}`, 'Wrong model blocked', swap.served ? `${mode.name} answered with ${swap.served}${wanted ? ` instead of ${wanted}` : ''}. Plaz stopped it.` : `${mode.name} didn't say which model answered. Plaz stopped it.`);
+  return { type: 'invalid_request_error', code: 'model_swapped', message, requested_model: wanted || null, served_model: swap.served || null };
 }
 
 function filterModelList(mode, body, app) {
@@ -2053,7 +2097,7 @@ async function goBack(id) {
   cfg.modelGuard = MODEL_GUARDS.includes(next.modelGuard) ? next.modelGuard : DEFAULTS.modelGuard;
   cfg.prices = cleanPrices(next.prices);
   cfg.providerPrices = cleanProviderPrices(next.providerPrices);
-  for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'hideSecrets', 'modelNews', 'codexModels', 'watchModels', 'sharing', 'appProviders']) cfg[key] = next[key] ?? DEFAULTS[key];
+  for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'namedOnly', 'hideSecrets', 'modelNews', 'codexModels', 'watchModels', 'sharing', 'appProviders']) cfg[key] = next[key] ?? DEFAULTS[key];
   cfg.spending = cleanSpending(next.spending);
   cfg.lowCredit = typeof next.lowCredit === 'number' ? next.lowCredit : DEFAULTS.lowCredit;
   for (const mode of list) {
@@ -2088,7 +2132,7 @@ function persistRuntimeConfig({ clientKey, appPrevious, modelGuard, prices, prov
   if (prices) next.prices = prices;
   if (providerPrices) next.providerPrices = providerPrices;
   if (blockedModels) next.blockedModels = blockedModels;
-  for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'hideSecrets', 'modelNews', 'codexModels', 'watchModels', 'envBefore', 'appearance', 'sharing', 'appProviders', 'spending', 'lowCredit', 'routes']) if (plain[key] !== undefined) next[key] = plain[key];
+  for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'namedOnly', 'hideSecrets', 'modelNews', 'codexModels', 'watchModels', 'envBefore', 'appearance', 'sharing', 'appProviders', 'spending', 'lowCredit', 'routes']) if (plain[key] !== undefined) next[key] = plain[key];
   if (next.host === undefined) next.host = cfg.host;
   if (next.port === undefined) next.port = cfg.port;
   if (next.blockedModels === undefined && process.env.CHATFLOWAI_GLOBAL_BLOCKED_MODELS === undefined) {
@@ -3120,11 +3164,17 @@ async function relayStreaming(ctx, req, res) {
   function inspectModel(json) {
     const usage = readUsage(json);
     if (usage) attemptUsage = mergeUsage(attemptUsage, usage);
-    const served = bridgeModel ? bridgeModel() : servedModelOf(json);
-    if (!served || served === stats.servedModel) return false;
-    stats.servedModel = served;
-    swap = checkServedModel(up, wantedModel, served);
-    return !!swap;
+    return inspectNames(bridgeModel ? [bridgeModel(), ...servedNamesOf(json).slice(1)] : servedNamesOf(json));
+  }
+
+  function inspectNames(names) {
+    for (const served of names) {
+      if (!served || served === stats.servedModel) continue;
+      stats.servedModel = served;
+      swap = checkServedModel(up, wantedModel, served);
+      if (swap) return true;
+    }
+    return false;
   }
 
   function endWithSwap() {
@@ -3506,8 +3556,7 @@ async function relayStreaming(ctx, req, res) {
         }
         reader = textReader(translator.reply(reply).events);
       }
-      const headerModel = servedModelFromHeaders(upstreamRes.headers);
-      if (headerModel) inspectModel({ model: headerModel });
+      inspectNames(headerNamesOf(upstreamRes.headers));
       const decoder = new TextDecoder('utf-8');
       let preBuf = '';
       let scanPos = 0;
@@ -3625,6 +3674,7 @@ async function relayStreaming(ctx, req, res) {
               }
             }
             if (!isPreludeEvent(ev.type, ev.json)) {
+              if ((swap = checkProof(up, wantedModel, upstreamRes.headers, stats))) break;
               commit(evStart, ev.type);
               break;
             }
@@ -3665,7 +3715,7 @@ async function relayStreaming(ctx, req, res) {
         }
         swapRetries = plan ? 0 : swapRetries + 1;
         plan ||= { action: 'wait' };
-        lastFailure = `provider answered with ${swap.served} instead of ${wantedModel || 'the requested model'}`;
+        lastFailure = swapReason(swap, wantedModel);
         logEvent({ id: stats.id, event: 'retry', attempt, mode: up.name, model: wantedModel || stats.model, status, code: 'model_swapped', reason: lastFailure, ms: Math.round(nowMs() - tAttempt) });
         swap = null;
         stats.servedModel = undefined;
@@ -3934,19 +3984,23 @@ async function relayBuffered(ctx, req, res) {
         }
         if (!problem) {
           if (method === 'GET' && /\/models$/.test(String(req.url).split('?')[0])) buf = filterModelList(up, buf, stats.app);
-          if (method === 'POST' && (collected || /json/i.test(upstreamRes.headers.get('content-type') || ''))) {
+          if (method === 'POST' && (collected || stats.usageExpected || /json/i.test(upstreamRes.headers.get('content-type') || ''))) {
             let reply = collected;
+            let names = [];
             try {
               reply ||= JSON.parse(buf.toString('utf8'));
-            } catch {}
-            const served = servedBy || servedModelOf(reply) || servedModelFromHeaders(upstreamRes.headers);
-            stats.servedModel = served || undefined;
-            const swap = checkServedModel(up, stats.upstreamModel, served);
+              names = servedNamesOf(reply);
+            } catch {
+              names = streamedNames(buf.toString('utf8'));
+            }
+            names = [servedBy || names[0], ...names.slice(1), ...headerNamesOf(upstreamRes.headers)].filter(Boolean);
+            stats.servedModel = names[0];
+            const swap = names.map((name) => checkServedModel(up, stats.upstreamModel, name)).find(Boolean) || checkProof(up, stats.upstreamModel, upstreamRes.headers, stats);
             if (swap) {
               stats.statuses.push(`${upstreamRes.status}:model_swapped`);
               const plan = await route.next({ retryable: true, swap: true });
               if (plan.action === 'now') {
-                lastErrorText = `provider answered with ${served} instead of ${stats.upstreamModel}`;
+                lastErrorText = swapReason(swap, stats.upstreamModel);
                 logEvent({ id: stats.id, event: 'retry', attempt, mode: up.name, model: stats.upstreamModel, status: upstreamRes.status, code: 'model_swapped', reason: lastErrorText, ms: Math.round(nowMs() - tAttempt) });
                 stats.servedModel = undefined;
                 if (!(await waitForRetry({}, plan))) return;
@@ -3957,7 +4011,7 @@ async function relayBuffered(ctx, req, res) {
               return;
             }
             stats.usage = readUsage(reply);
-            const translated = collected || (sent.bridge ? sent.bridge.translator().reply(reply).response : null);
+            const translated = collected || (sent.bridge && reply ? sent.bridge.translator().reply(reply).response : null);
             if (translated) buf = Buffer.from(JSON.stringify(translated));
             if (translated || (!sent.bridge && reply)) rememberFormat(ctx, req, up, sent);
           }
@@ -4235,7 +4289,7 @@ async function handleRequest(req, res) {
     const hasOwn = (key) => Object.prototype.hasOwnProperty.call(parsed, key);
     const hasStartup = hasOwn('startup');
     const hasShortcuts = hasOwn('createShortcuts');
-    if ((hasOwn('clientKey') || hasOwn('app') || hasOwn('modelGuard') || hasOwn('syncApps') || hasOwn('alerts') || hasOwn('fixTurnLimits') || hasOwn('helperModels') || hasOwn('hideSecrets') || hasOwn('modelNews') || hasOwn('codexModels') || hasOwn('watchModels') || hasOwn('blockedModels') || hasOwn('sharing') || hasOwn('testAlert') || hasOwn('appearance') || hasOwn('spending') || hasOwn('lowCredit')) && !isLoopbackSocket(req)) {
+    if ((hasOwn('clientKey') || hasOwn('app') || hasOwn('modelGuard') || hasOwn('syncApps') || hasOwn('alerts') || hasOwn('fixTurnLimits') || hasOwn('helperModels') || hasOwn('namedOnly') || hasOwn('hideSecrets') || hasOwn('modelNews') || hasOwn('codexModels') || hasOwn('watchModels') || hasOwn('blockedModels') || hasOwn('sharing') || hasOwn('testAlert') || hasOwn('appearance') || hasOwn('spending') || hasOwn('lowCredit')) && !isLoopbackSocket(req)) {
       sendJson(res, 403, { ok: false, error: 'this setting can only be changed on the computer running Plaz Proxy' });
       return;
     }
@@ -4256,7 +4310,7 @@ async function handleRequest(req, res) {
       return;
     }
     const plain = {};
-    for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'modelNews', 'codexModels', 'watchModels']) if (typeof parsed[key] === 'boolean') plain[key] = parsed[key];
+    for (const key of ['syncApps', 'alerts', 'fixTurnLimits', 'helperModels', 'namedOnly', 'modelNews', 'codexModels', 'watchModels']) if (typeof parsed[key] === 'boolean') plain[key] = parsed[key];
     if (parsed.hideSecrets && typeof parsed.hideSecrets === 'object') {
       const h = { ...cfg.hideSecrets, ...parsed.hideSecrets };
       plain.hideSecrets = { on: h.on === true, patterns: h.patterns !== false, words: cleanWords(h.words) };
@@ -4326,7 +4380,7 @@ async function handleRequest(req, res) {
       }
       if ('fixTurnLimits' in plain) cfg.fixTurnLimits = plain.fixTurnLimits;
       if ('helperModels' in plain) cfg.helperModels = plain.helperModels;
-      for (const key of ['hideSecrets', 'modelNews', 'codexModels', 'watchModels']) if (key in plain) cfg[key] = plain[key];
+      for (const key of ['hideSecrets', 'namedOnly', 'modelNews', 'codexModels', 'watchModels']) if (key in plain) cfg[key] = plain[key];
       if (plain.syncApps) apps.syncSoon();
       if ('codexModels' in plain && apps.isConnected('codex')) await apps.set('codex', true);
       if (parsed.testAlert === true) alerts.send('test', '', 'Plaz Proxy', 'Notifications are working.', { always: true });

@@ -443,6 +443,75 @@ test('the model reported in a response header is checked too', async () => {
   assert.match(await (await p.send({ model: 'gpt-6.3-astra', stream: true })).text(), /model_swapped/);
 });
 
+test('every place where a provider admits a swap is checked', async () => {
+  const p = await proxy({ maxModelSwapRetries: 0 });
+  const A = 'gpt-6.3-astra';
+  const answer = (served) => JSON.stringify({ model: served, choices: [{ message: { content: 'cheap' } }] });
+  const plain = (served, headers) => (q, s) => { s.writeHead(200, headers); s.end(answer(served)); };
+  const streamed = (headers) => (q, s) => { s.writeHead(200, { 'content-type': 'text/event-stream', ...headers }); s.end(chunk(A, 'cheap', 'stop')); };
+  const cases = [
+    [true, streamed({ 'x-litellm-attempted-fallbacks': '1' }), 'served_fallback'],
+    [false, plain(A, { 'content-type': 'application/json', 'x-litellm-attempted-fallbacks': '2' }), 'served_fallback'],
+    [false, plain(A, { 'content-type': 'application/json', 'openai-model': 'gpt-6.1-mini' }), 'served_mismatch'],
+    [true, streamed({ 'openai-model': A, 'x-upstream-model': 'gpt-6.1-mini' }), 'served_mismatch'],
+    [false, plain('gpt-6.1-mini', { 'content-type': 'text/plain' }), 'served_mismatch'],
+    [false, plain('gpt-6.1-mini', {}), 'served_mismatch'],
+    [false, (q, s) => { sse(s); s.end(chunk('gpt-6.1-mini', 'cheap', 'stop')); }, 'served_mismatch'],
+    [true, (q, s) => {
+      sse(s);
+      s.write(data({ type: 'response.created', response: { model: A, headers: { 'OpenAI-Model': 'gpt-6.1-mini' } } }));
+      s.write(data({ type: 'response.output_text.delta', delta: 'cheap' }));
+      s.end(data({ type: 'response.completed', response: { model: A } }));
+    }, 'served_mismatch', '/v1/responses'],
+  ];
+  for (const [i, [stream, h, rule, path]] of cases.entries()) {
+    handler = h;
+    const text = await (await p.send({ model: A, stream }, {}, path ? { path } : {})).text();
+    assert.match(text, /model_swapped/, `case ${i}`);
+    assert.equal(text.includes('cheap"'), false, `case ${i}`);
+    assert.deepEqual([(await p.last()).outcome, (await p.last()).policyRule], ['model_swapped', rule], `case ${i}`);
+  }
+  for (const headers of [{ 'x-litellm-attempted-fallbacks': '0' }, { 'openai-model': A }]) {
+    handler = streamed(headers);
+    assert.match(await (await p.send({ model: A, stream: true })).text(), /cheap/);
+  }
+  handler = streamed({ 'x-litellm-attempted-fallbacks': '1' });
+  assert.equal((await p.admin('providers', { name: 'p', allowServed: { requested: A, served: 'unnamed fallback model' } })).status, 200);
+  assert.match(await (await p.send({ model: A, stream: true })).text(), /cheap/, 'a trusted fallback can be allowed');
+});
+
+test('a provider that falls back once is asked again', async () => {
+  const p = await proxy();
+  handler = (q, s) => {
+    const first = hits.length === 1;
+    s.writeHead(200, { 'content-type': 'text/event-stream', ...(first ? { 'x-litellm-attempted-fallbacks': '1' } : {}) });
+    s.end(chunk('gpt-6.3-astra', first ? 'cheap' : 'real', 'stop'));
+  };
+  const text = await (await p.send({ model: 'gpt-6.3-astra', stream: true })).text();
+  assert.equal(text.includes('cheap'), false);
+  assert.match(text, /real/);
+  assert.equal((await p.last()).servedModel, 'gpt-6.3-astra');
+});
+
+test('answers without a model name can be stopped too', async () => {
+  const p = await proxy({ maxModelSwapRetries: 0 });
+  const both = async () => {
+    handler = (q, s) => { sse(s); s.end(delta('hello', 'stop')); };
+    const stream = await (await p.send({ model: 'big', stream: true })).text();
+    handler = (q, s) => json(s, 200, { choices: [{ message: { content: 'hello' } }] });
+    return [stream, await (await p.send({ model: 'big' })).text()];
+  };
+  for (const text of await both()) assert.match(text, /hello/);
+  assert.equal((await p.admin('settings', { namedOnly: true })).status, 200);
+  assert.equal(p.config().namedOnly, true);
+  for (const text of await both()) {
+    assert.match(text, /did not say which model answered/);
+    assert.equal(text.includes('hello'), false);
+  }
+  handler = (q, s) => { sse(s); s.end(chunk('big', 'hello', 'stop')); };
+  assert.match(await (await p.send({ model: 'big', stream: true })).text(), /hello/);
+});
+
 test('other names for the same model are accepted', async () => {
   const p = await proxy();
   for (const [asked, served] of [
@@ -454,11 +523,18 @@ test('other names for the same model are accepted', async () => {
     ['claude-sonnet-4.5', 'claude-sonnet-4-5-20250929'],
     ['claude-sonnet-latest', 'claude-sonnet-5-6'],
     ['gpt-4o-mini', 'gpt-4o-mini-2024-07-18'],
+    ['qwen3:235b', 'qwen3-235b'],
+    ['deepseek-r1', 'deepseek-r1:671b'],
+    ['claude-opus-5-6', 'claude-opus-5-6@20260901'],
+    ['GPT 6.3 Astra', 'gpt-6.3-astra (high)'],
+    ['gpt-6.3-astra-max', 'gpt-6.3-astra'],
+    ['deepseek-v4', 'deepseek-v4-fp8'],
+    ['gpt-6', 'gpt-6-sol'],
   ]) {
     handler = (q, s) => json(s, 200, { model: served });
     assert.equal((await p.send({ model: asked })).status, 200, `${asked} -> ${served}`);
   }
-  for (const [asked, served] of [['gpt-6.3', 'gpt-6.3-flash'], ['gpt-4o', 'gpt-4o-mini-2024-07-18'], ['claude-opus-5-5', 'claude-haiku-5-5'], ['gpt-6.3-astra', 'gpt-6.2-astra']]) {
+  for (const [asked, served] of [['gpt-6.3', 'gpt-6.3-flash'], ['gpt-4o', 'gpt-4o-mini-2024-07-18'], ['claude-opus-5-5', 'claude-haiku-5-5'], ['gpt-6.3-astra', 'gpt-6.2-astra'], ['gpt-6', 'gpt-6-terra'], ['qwen3:235b', 'qwen3:4b'], ['gpt-6.3-astra', 'gpt-6.3-astra (gpt-6-luna)'], ['gpt-6.3-astra', 'gpt-6.3-astra:mini'], ['gpt-5.1-codex-max', 'gpt-5.1-codex'], ['qwen3-max', 'qwen3'], ['gpt-6.3-astra', 'gpt-6.3-astra-spark']]) {
     handler = (q, s) => json(s, 200, { model: served });
     assert.equal((await p.send({ model: asked })).status, 422, `${asked} -> ${served}`);
   }
