@@ -77,7 +77,7 @@ for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('ABDO_')) process.env[`PLAZ_${name.slice(5)}`] ??= value;
 }
 
-const VERSION = '3.1.1';
+const VERSION = '3.1.2';
 
 const DEFAULTS = {
   host: '127.0.0.1',
@@ -765,8 +765,8 @@ const apps = createApps({
   usableModels: usableModelsOf,
   speaks: speaksOf,
   labelFor: modelLabel,
-  codexList: () => codexList,
-  givesCodexModels: () => cfg.codexModels !== false,
+  codexCatalog: () => (cfg.codexModels === false ? null : codexCatalog()),
+  codexTag: () => (cfg.codexModels === false ? '' : codexModels.tag()),
   previous: (app) => savedConfig().appPrevious?.[app] ?? null,
   savePrevious: (appPrevious) => persistRuntimeConfig({ appPrevious }),
   environment,
@@ -1141,7 +1141,7 @@ const codexModels = createCodexModels({
   providers: () => cfg.upstreams,
   active: () => pinnedMode('codex') || defaultMode(),
   usableModels: usableModelsOf,
-  listOf: (mode) => freshLists.get(listId(mode))?.list,
+  listOf: (mode) => freshLists.get(listId(mode))?.list || modelNews.known(mode.name, `${mode.baseUrl}\n${keyId(mode, mode.bearerToken || '')}`),
   labelFor: modelLabel,
   sizeOf: contextSizeOf,
   levelsOf: apps.levelsOf,
@@ -1149,18 +1149,9 @@ const codexModels = createCodexModels({
   usedLately: (provider, id) => usageStore.usedLately(provider, id),
 });
 
-let codexList = null;
-
-async function sendCodexModels(res, only, version) {
-  const asked = (only ? [only] : cfg.upstreams).map((mode) => fetchModelList(mode).catch(() => null));
-  await Promise.race([Promise.all(asked), new Promise((r) => setTimeout(r, CODEX_WAIT_MS))]);
-  const { tag, body } = codexModels.list(only, version);
-  res.setHeader('etag', tag);
-  res.once('finish', () => {
-    codexList = { at: new Date().toISOString(), count: body.models.length, version };
-    logEvent({ event: 'codex_models', count: body.models.length, version });
-  });
-  sendJson(res, 200, body);
+async function codexCatalog() {
+  await Promise.race([Promise.all(cfg.upstreams.map((mode) => fetchModelList(mode).catch(() => null))), new Promise((r) => setTimeout(r, CODEX_WAIT_MS))]);
+  return codexModels.list();
 }
 
 async function fetchModelList(mode, maxAge = LIST_MS) {
@@ -4962,10 +4953,6 @@ async function handleRequest(req, res) {
   };
   if (refusesKey()) return;
 
-  if (req.method === 'GET' && /\/models\?(?:[^#]*&)?client_version=/.test(routeUrl)) {
-    await sendCodexModels(res, modeMatch ? requestMode : null, (/[?&]client_version=([\w.-]{1,40})/.exec(routeUrl) || [])[1] || '');
-    return;
-  }
 
   const stats = {
     id: trying?.[1] || crypto.randomBytes(4).toString('hex'),
@@ -5091,7 +5078,6 @@ async function handleRequest(req, res) {
         return;
       }
     }
-    if (stats.app === 'codex' || modeMatch) res.setHeader('x-models-etag', codexModels.tag(modeMatch ? requestMode : null));
     const real = read.isJson ? namedModel(requestMode, read.model) || cfg.upstreams.map((m) => namedModel(m, read.model)).find(Boolean) : '';
     if (real) {
       const rewritten = rewriteBodyModel(bodyBuf, real);
@@ -5281,7 +5267,7 @@ server.listen(cfg.port, cfg.host, () => {
 });
 
 setTimeout(() => apps.syncSoon(), 1500).unref();
-setInterval(() => apps.noticeCodexLogin(), 5000).unref();
+setInterval(() => apps.noticeCodex(), 5000).unref();
 
 setInterval(() => {
   if (cfg.watchModels === true) for (const mode of cfg.upstreams) fetchModelList(mode, 6 * 60 * 60_000).catch(() => {});

@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.1.2 — Your models in the Codex app
+- **The model menu in the Codex app is no longer empty.** The app ignores a list it gets from an address, so Plaz now gives it a file. Restart Codex once after this update.
+- After you change providers, names or blocked models, restart Codex to see the new list.
+- If you had a model list of your own in Codex, it comes back when you disconnect.
+
 ## v3.1.1 — No more empty model menu in Codex
 - One model with an unusual size no longer makes Codex throw away the whole list and show only "Custom".
 - Codex 0.161 to 0.165 refuse lists over 1 MB, so they now get a smaller one.

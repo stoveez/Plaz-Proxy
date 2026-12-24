@@ -10,7 +10,7 @@
   <img alt="Discord" src="https://img.shields.io/badge/Discord-%40plazisthechosen.-5865F2?style=for-the-badge&logo=discord&logoColor=white" />
 </p>
 
-**Plaz Proxy v3.1.1**  
+**Plaz Proxy v3.1.2**  
 Keeps AI apps working when a provider is overloaded, and stops providers from quietly giving you a cheaper model.
 
 > **[Download Plaz-Proxy-Setup.exe](https://github.com/stoveez/Plaz-Proxy/releases/latest)**
@@ -75,9 +75,7 @@ Codex normally shows its own list of models. While it is connected, it gets the 
 
 To keep Codex's own list, turn off **Show my models in Codex** on the **Apps** page.
 
-Restart Codex once after connecting. Later changes arrive with your next message. This needs Codex 0.161 or newer.
-
-The Codex desktop app may hide models it doesn't know while you are not signed in. If some are missing, sign in with a ChatGPT account, wait a few seconds and restart it. The Codex card on the **Apps** page says when Codex last loaded its list, and how many models were in it. Your messages still go to your own providers, and Plaz doesn't pass your ChatGPT login on to them.
+Restart Codex after connecting, and after changes to your providers, names or blocked models. Plaz keeps the list up to date in `plaz-models.json`, next to Codex's own settings, and removes it when you disconnect. The Codex card on the **Apps** page says how many models are in it. This needs Codex 0.160 or newer.
 
 ### Any app with any provider
 
@@ -314,7 +312,7 @@ Installed copies look for a new version once a day at the [GitHub releases](http
 To publish a version, raise it in `package.json`, `src/server.mjs`, `public/dashboard.html` and `tests/proxy.test.mjs`, describe it in `CHANGELOG.md`, and push a tag:
 
 ```bash
-git tag v3.1.1 && git push origin v3.1.1
+git tag v3.1.2 && git push origin v3.1.2
 ```
 
 `.github/workflows/release.yml` then builds the installer and creates the release. You can also publish a release with a new tag on the GitHub website, without a file: the installer is built and added within a few minutes. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.

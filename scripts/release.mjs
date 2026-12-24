@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/release.mjs - builds a signed release for your own website. For GitHub releases, push a tag like v3.1.1 instead.
+ * scripts/release.mjs - builds a signed release for your own website. For GitHub releases, push a tag like v3.1.2 instead.
  * First time:  npm run release -- https://your-site.example/plaz/
  * After that:  npm run release
  * Upload dist/Plaz-Proxy-Setup.exe and dist/latest.json to that address, keeping their names.

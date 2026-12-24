@@ -56,6 +56,7 @@ export function createModelNews({ file, isUsed = () => false, onNews = () => {},
 
   return {
     note,
+    known: (provider, address) => (data.seen[provider]?.address === address ? Object.entries(data.seen[provider].models).filter(([, m]) => !m.missing).map(([id]) => ({ id })) : null),
     news: () => data.news,
     addedLately: (provider, days = 7) => new Set(data.news.filter((n) => n.provider === provider && now() - Date.parse(n.at) < days * 86_400_000).flatMap((n) => n.added)),
     forget(provider) {

@@ -281,7 +281,7 @@ test('chat output is never replayed after a partial stream', async () => {
 });
 test('client connection info, model listing and buffered Chat Completions with retry', async () => {
   const info = await (await fetch(PROXY)).json();
-  assert.equal(info.version, '3.1.1');
+  assert.equal(info.version, '3.1.2');
   assert.equal(info.baseUrl, PROXY + '/v1');
   const models = await fetch(info.baseUrl + '/models', {headers:{'x-test-scenario':'models'}});
   assert.equal((await models.json()).data[0].id, 'example-model');

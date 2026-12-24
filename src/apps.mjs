@@ -15,7 +15,9 @@ const CLAUDE_SKILLS = CLAUDE_FAMILIES.map((f) => `ANTHROPIC_DEFAULT_${f}_MODEL_S
 const CLAUDE_MODEL = /(^|[/.])claude-(?:.*-)?(sonnet|opus|haiku|fable|mythos)\b/i;
 const MODELS_TTL_MS = 10 * 60_000;
 
-const NO_LIST = /^0\.160\./;
+const OWN_LIST_ONLY = /^0\.(\d{1,2}|1[0-5]\d)\./;
+const CATALOG_LINE = /^\s*model_catalog_json\s*=/;
+const CATALOG_FILE = 'plaz-models.json';
 export const APP_NAMES = { codex: 'Codex', opencode: 'OpenCode', claude: 'Claude Code', desktop: 'Claude Desktop', gemini: 'Gemini CLI', harness: 'DeepSeek Harness', tools: 'Command line tools' };
 const BLOCK_START = '# >>> Plaz Proxy (managed, do not edit)';
 const BLOCK_END = '# <<< Plaz Proxy';
@@ -228,6 +230,7 @@ export function createApps(deps) {
   const { port, clientKey, providers, active, usableModels, previous, log } = deps;
   const savePrevious = (value) => { if (!preview) deps.savePrevious(value); };
   const changed = new Map();
+  let codexList = null;
   const localKey = () => clientKey() || 'local-plaz';
   const labelFor = (mode, model) => deps.labelFor?.(mode, model) || model;
   const origin = () => `http://127.0.0.1:${port()}`;
@@ -264,7 +267,8 @@ export function createApps(deps) {
   const codex = {
     connected: () => splitToml(readAppFile(appPaths.codexConfig())).isOurs,
     installed: () => ['config.toml', 'auth.json', 'sessions', 'history.jsonl', 'version.json'].some((f) => exists(path.join(appPaths.codexDir(), f))) || onPath('codex'),
-    write(connect) {
+    async write(connect) {
+      const catalog = connect && !OWN_LIST_ONLY.test(codexVersion()) ? await deps.codexCatalog() : null;
       const file = appPaths.codexConfig();
       const text = readAppFile(file);
       const { top, body, at, provider, own, hadOldBlock, isOurs } = splitToml(text);
@@ -284,11 +288,21 @@ export function createApps(deps) {
       const formerly = [...own].map((id) => /^plaz-(.+)$/.exec(id)?.[1]).filter(Boolean);
       const modelAt = top.findIndex((line) => /^\s*model\s*=/.test(line));
       const saved = /^(\s*model\s*=\s*)(["'])([^"']+)\2(.*)$/.exec(top[modelAt] || '');
-      const picked = saved && splitProvider(saved[3], connect && deps.givesCodexModels() ? formerly.filter((name) => !names.includes(name)) : [...new Set([...names, ...formerly])]);
+      const picked = saved && splitProvider(saved[3], catalog ? formerly.filter((name) => !names.includes(name)) : [...new Set([...names, ...formerly])]);
       if (picked) top[modelAt] = `${saved[1]}${JSON.stringify(picked.model)}${saved[4]}`;
       const entries = [{ id: CODEX_PROVIDER, name: 'Plaz Proxy', url: `${appUrl('codex')}/v1` }, ...(hadOldBlock ? [{ id: OLD_PROVIDER, name: 'Plaz Proxy', url: `${appUrl('codex')}/v1` }] : []), ...extras];
       const signedIn = connect && codexSignedIn();
-      const lists = connect && deps.givesCodexModels() && !NO_LIST.test(codexVersion());
+      const catalogFile = path.join(appPaths.codexDir(), CATALOG_FILE);
+      const catalogAt = top.findIndex((line) => CATALOG_LINE.test(line));
+      const catalogLine = top[catalogAt] || '';
+      const isOwnCatalog = catalogLine.includes(CATALOG_FILE);
+      const theirs = isOwnCatalog ? previous('codexCatalog') || '' : catalogLine;
+      if (catalogAt >= 0) top.splice(catalogAt, 1);
+      if (catalog) top.splice(Math.max(0, top.findIndex((line) => /^\s*model_provider\s*=/.test(line))) + 1, 0, `model_catalog_json = ${JSON.stringify(catalogFile)}`);
+      else if (theirs) {
+        while (top.length && !top.at(-1).trim()) top.pop();
+        top.push(theirs);
+      }
       const block = connect
         ? entries.map(({ id, name, url }) => [
             `[model_providers.${/^[A-Za-z0-9_-]+$/.test(id) ? id : JSON.stringify(id)}]`,
@@ -297,7 +311,6 @@ export function createApps(deps) {
             'wire_api = "responses"',
             `experimental_bearer_token = ${JSON.stringify(localKey())}`,
             `requires_openai_auth = ${signedIn}`,
-            ...(lists ? [`model_catalog_url = ${JSON.stringify(`${url}/models`)}`] : []),
             'supports_websockets = false',
             'request_max_retries = 2',
             'stream_max_retries = 2',
@@ -306,8 +319,16 @@ export function createApps(deps) {
         : '';
       const next = [top.join('\n').trim(), body.join('\n').trim(), block].filter(Boolean).join('\n\n') + '\n';
       if (connect && !wasConnected) savePrevious({ codex: before });
-      const restart = connect && wasConnected && ['model_catalog_url', 'requires_openai_auth = true'].some((part) => text.includes(part) !== next.includes(part));
-      return writeAppFile(file, next.replace(/\n/g, text.includes('\r\n') ? '\r\n' : '\n'), wasConnected ? '' : text) && (restart ? 'restart' : true);
+      if (catalog && !isOwnCatalog) savePrevious({ codexCatalog: theirs || null });
+      const newList = !!catalog && writeAppFile(catalogFile, `${JSON.stringify({ models: catalog.models })}\n`);
+      if (catalog && !preview) codexList = { tag: catalog.tag, count: catalog.models.length, at: fs.statSync(catalogFile).mtime.toISOString() };
+      const restart = connect && wasConnected && [CATALOG_FILE, 'requires_openai_auth = true'].some((part) => text.includes(part) !== next.includes(part));
+      const updated = writeAppFile(file, next.replace(/\n/g, text.includes('\r\n') ? '\r\n' : '\n'), wasConnected ? '' : text);
+      if (!catalog && !preview) {
+        codexList = null;
+        fs.rmSync(catalogFile, { force: true });
+      }
+      return updated ? (restart ? 'restart' : true) : newList;
     },
   };
 
@@ -781,8 +802,7 @@ export function createApps(deps) {
       name: APP_NAMES[id],
       connected: check(app.connected),
       installed: check(app.installed),
-      ...(id === 'codex' && check(app.connected) && !codexSignedIn() ? { tip: 'If some are missing in the Codex app, sign in to it with a ChatGPT account, wait a few seconds and restart it. Plaz still sends everything to your own providers.' } : {}),
-      ...(id === 'codex' && check(app.connected) && splitToml(readAppFile(appPaths.codexConfig())).ownText.includes('model_catalog_url') ? { list: deps.codexList?.() || { count: 0 } } : {}),
+      ...(id === 'codex' && codexList && check(app.connected) ? { list: { count: codexList.count, at: codexList.at } } : {}),
       ...(notes.get(id) ? { note: notes.get(id).text, noteOk: notes.get(id).ok, syncedAt: notes.get(id).at } : {}),
     }]));
     if (!deps.environment?.supported && !list.tools.connected) list.tools.unsupported = 'Only Windows lets Plaz set this for you. On this computer, set OPENAI_BASE_URL and OPENAI_API_KEY yourself with the address and key on this page.';
@@ -907,10 +927,10 @@ export function createApps(deps) {
     });
   }
 
-  function noticeCodexLogin() {
+  function noticeCodex() {
     if (!check(apps.codex.connected)) return;
     const saved = /^requires_openai_auth = (true|false)$/m.exec(splitToml(readAppFile(appPaths.codexConfig())).ownText)?.[1];
-    if (saved && saved !== String(codexSignedIn())) syncSoon();
+    if ((saved && saved !== String(codexSignedIn())) || (codexList && deps.codexTag() !== codexList.tag)) syncSoon();
   }
 
   let timer = null;
@@ -921,5 +941,5 @@ export function createApps(deps) {
     timer.unref?.();
   }
 
-  return { ids: Object.keys(apps), isConnected: (id) => !!apps[id] && check(apps[id].connected), changedAt: (id) => changed.get(id) || 0, outOfDate, mainModel, levelsOf, geminiModel: () => /^GEMINI_MODEL=(.+)$/m.exec(splitBlock(readAppFile(appPaths.geminiEnv())).block)?.[1] || '', info, set, connectAll, syncNow, syncSoon, noticeCodexLogin, replaceKey };
+  return { ids: Object.keys(apps), isConnected: (id) => !!apps[id] && check(apps[id].connected), changedAt: (id) => changed.get(id) || 0, outOfDate, mainModel, levelsOf, geminiModel: () => /^GEMINI_MODEL=(.+)$/m.exec(splitBlock(readAppFile(appPaths.geminiEnv())).block)?.[1] || '', info, set, connectAll, syncNow, syncSoon, noticeCodex, replaceKey };
 }
