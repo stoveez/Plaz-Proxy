@@ -1,0 +1,34 @@
+# Local secrets & runtime state (NEVER commit these)
+config.json
+*.config.json
+proxy.log
+proxy-alerts.jsonl
+proxy.log.*
+*.log
+*.bak
+*.bak-*
+diagnostics/*.json
+diagnostics/*.log
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+node_modules/
+
+# Build output
+build/
+dist/
+startup-error.log
+*-usage.json
+*.tmp
+backups/
+/src/fingerprint/
+/fingerprint/
+*-hide.key
+*-models.json
+*-scores.json

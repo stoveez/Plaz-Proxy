@@ -1,0 +1,13 @@
+// entry.ts - scripts/fingerprint/entry.ts - what Plaz uses from Dubias; copy to the web folder of github.com/Ikaleio/dubias, run bun install, then: bun build web/entry.ts --target node --outfile fingerprint-engine.mjs
+export { generateChallenges } from '../shared/challenge-browser.js'
+export { parseNumbers, requestedNumbers } from '../shared/fingerprint-core.js'
+export { requestSample, requestEndpoint, minimumNumbers, acceptedSample } from '../shared/detect-request'
+export { analyzeSharedOutputs, supportsSharedDetector } from '../shared/shared-detector'
+export { decodeDetector } from '../shared/detector-codec'
+export { anomalousSamples } from '../shared/sample-distribution'
+export { paletteCells, paletteCoordinates } from '../shared/palette'
+export { probeTokenizer, tokenizerReport } from '../shared/tokenizer-probe'
+export { assertTokenizerBank } from '../shared/tokenizer-bank'
+export { directTransport } from '../shared/detection'
+export { promptRenderer } from '../shared/prompt-image'
+export { decompress } from 'fzstd'

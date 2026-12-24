@@ -1,0 +1,37 @@
+{
+  "name": "plaz-proxy",
+  "version": "3.0.0",
+  "description": "Local retry proxy, model guard and desktop app for OpenAI-compatible and Claude-compatible apps.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Abdelrhman (@abdelrhman0536 on Discord)",
+  "keywords": [
+    "codex",
+    "openai",
+    "responses-api",
+    "chat-completions",
+    "proxy",
+    "retry",
+    "sse",
+    "streaming",
+    "rate-limit",
+    "dashboard",
+    "zero-dependency"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/launcher.mjs",
+    "stop": "node src/launcher.mjs --stop",
+    "start:proxy": "node src/server.mjs",
+    "start:dashboard": "node src/dashboard.mjs",
+    "test": "node tests/proxy.test.mjs && node --test tests/hardening.test.mjs && node --test tests/features.test.mjs && node --test tests/translate.test.mjs && node --test tests/connect.test.mjs && node --test tests/turns.test.mjs && node --test tests/share.test.mjs && node --test tests/fixes.test.mjs && node --test tests/easy.test.mjs && node --test tests/keys.test.mjs && node --test tests/extras.test.mjs && node --test tests/names.test.mjs && node --test tests/prices.test.mjs && node --test tests/calm.test.mjs && node --test tests/bridge.test.mjs && node --test tests/more.test.mjs",
+    "probe": "node scripts/probe.mjs",
+    "build:exe": "node scripts/build-exe.mjs",
+    "check:syntax": "node --check src/routing.mjs && node --check src/usage.mjs && node --check src/scores.mjs && node --check src/history.mjs && node --check tests/share.test.mjs && node --check tests/fixes.test.mjs && node --check src/turns.mjs && node --check tests/turns.test.mjs && node --check src/updater.mjs && node --check scripts/release.mjs && node --check src/server.mjs && node --check src/dashboard.mjs && node --check src/launcher.mjs && node --check tests/proxy.test.mjs && node --check tests/hardening.test.mjs && node --check scripts/probe.mjs && node --check scripts/check-leaks.mjs && node --check scripts/build-exe.mjs && node --check tests/features.test.mjs && node --check src/alerts.mjs && node --check src/apps.mjs && node --check src/doctor.mjs && node --check src/balance.mjs && node --check src/undo.mjs && node --check src/spending.mjs && node --check src/fingerprint.mjs && node --check src/fingerprint-worker.mjs && node --check src/fingerprint-engine.mjs && node --check tests/names.test.mjs && node --check tests/prices.test.mjs && node --check tests/calm.test.mjs && node --check tests/extras.test.mjs && node --check src/running.mjs && node --check tests/easy.test.mjs && node --check tests/keys.test.mjs && node --check src/discover.mjs && node --check src/transfer.mjs && node --check src/translate.mjs && node --check src/bridge.mjs && node --check src/traffic.mjs && node --check src/secrets.mjs && node --check src/environment.mjs && node --check src/modelnews.mjs && node --check src/pastuse.mjs && node --check tests/bridge.test.mjs && node --check tests/more.test.mjs && node --check tests/helpers.mjs && node --check tests/translate.test.mjs && node --check tests/connect.test.mjs",
+    "check:leaks": "node scripts/check-leaks.mjs",
+    "check": "npm run check:syntax && npm run check:leaks && npm test",
+    "release": "node scripts/release.mjs"
+  }
+}
