@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.1.3 — Clearer model menu in Codex
+- With more than one provider, Codex's menu only shows models with their provider's name. The extra entry without a name is gone, and so you pick the provider in Codex. Restart Codex once after this update.
+- Your saved model in Codex moves to the provider that is in use in Plaz. Older chats keep working.
+- **Install update no longer says "Installing…" forever.** The update did work, but the open window never noticed. Now the window opens again in the new version by itself.
+- If an update can't finish, Plaz says so and opens again in the version you had.
+- **Persistent in Codex now uses the highest effort your provider accepts.** Codex sends the word "disabled" for it, which other providers can read as thinking turned off. Plaz tries max, then xhigh, then high, and remembers what works. **Requests** shows it as "max (persistent)".
+
 ## v3.1.2 — Your models in the Codex app
 - **The model menu in the Codex app is no longer empty.** The app ignores a list it gets from an address, so Plaz now gives it a file. Restart Codex once after this update.
 - After you change providers, names or blocked models, restart Codex to see the new list.

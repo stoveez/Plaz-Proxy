@@ -1319,7 +1319,7 @@
   <aside class="rail">
     <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
           <path d="M4 12h4.5l2.5-5 3 10 2.5-5H20" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.1.2</span></p></div></div>
+        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.1.3</span></p></div></div>
     <nav class="nav" aria-label="Main"><span class="nav-drop" id="navDrop" aria-hidden="true"></span>
       <button class="nav-item" type="button" data-page="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg><span>Home</span><span class="nav-count" id="nav-home"></span></button>
       <button class="nav-item" type="button" data-page="providers" title="Providers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14M8 7.5v0M16 12v0M10 16.5v0"/></svg><span>Providers</span><span class="nav-count" id="nav-providers"></span></button>
@@ -4856,11 +4856,12 @@
   $('fpGo').addEventListener('click', () => { const act = $('fpGo').dataset.act; if (act === 'stop') fpAsk('stop').catch(() => {}); else if (act === 'start') startFp(); else compareFp(); });
 
   // ---------- updates ----------
-  const updateState = { info: null, busy: false, at: 0 };
+  const PAGE_VERSION = document.querySelector('.brand-ver').textContent.trim();
+  const updateState = { info: null, busy: false, at: 0, waiting: false };
   function renderUpdate() {
     const u = updateState.info;
     const newer = u && u.available;
-    const working = updateState.busy || (u && u.installing);
+    const working = updateState.busy || updateState.waiting || (u && u.installing);
     $('updateBar').hidden = !newer;
     if (newer) $('updateBarText').textContent = 'Version ' + newer.version + ' is available. You have ' + u.current + '.';
     for (const btn of [$('updateBarBtn'), $('updateBtn')]) btn.disabled = !!working;
@@ -4880,7 +4881,10 @@
     renderUpdate();
     try {
       updateState.info = action ? await apiJson('/api/update', 'POST', { action }, 31 * 60000) : await apiJson('/api/update', 'GET');
-      if (action === 'install') showToast('Installing the update. Plaz Proxy will close and open again.');
+      if (action === 'install') {
+        showToast('Installing the update. Plaz Proxy will close and open again.');
+        waitForUpdate();
+      }
     } catch (e) {
       if (action) showToast('Update failed: ' + (e && e.message ? e.message : String(e)), true);
     } finally {
@@ -4888,6 +4892,36 @@
       updateState.at = Date.now();
       renderUpdate();
     }
+  }
+  function reloadFor(version) {
+    if (!version || version === PAGE_VERSION) return false;
+    try {
+      if (sessionStorage.getItem('plazReloaded') === version) return false;
+      sessionStorage.setItem('plazReloaded', version);
+    } catch {}
+    location.reload();
+    return true;
+  }
+  async function waitForUpdate() {
+    updateState.waiting = true;
+    const began = Date.now();
+    let problem = '';
+    let left = false;
+    while (!problem) {
+      await new Promise((r) => setTimeout(r, 1500));
+      try {
+        const info = await apiJson('/api/update', 'GET');
+        if (reloadFor(info.current)) return;
+        if (info.error) problem = info.error;
+        else if (left && !info.installing) problem = 'Plaz Proxy opened again, but it is still the old version. Try once more, or run the setup file yourself.';
+      } catch {
+        left = true;
+      }
+      if (Date.now() - began > 6 * 60000) problem = problem || 'It is taking too long. Open Plaz Proxy from the icon near the clock and try again.';
+    }
+    updateState.waiting = false;
+    showToast('Update failed: ' + problem, true);
+    loadUpdate();
   }
   function installUpdate() {
     if (window.confirm('Install the update now?\n\nPlaz Proxy will close and open again. Requests in progress will be interrupted.')) loadUpdate('install');
@@ -5861,6 +5895,7 @@
       clearTimeout(to);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       state.data = await res.json();
+      if (state.connError && !updateState.waiting) apiJson('/api/update', 'GET').then((u) => reloadFor(u.current)).catch(() => {});
       state.connError = null;
       state.lastDataAt = Date.now();
       try {
@@ -6226,7 +6261,7 @@
         : id === 'tools' ? a.unsupported || 'Tells programs like aider and Python scripts to use Plaz, through the OPENAI_BASE_URL setting of this PC.'
         : 'Not found on this PC.';
       main.append(el('div', 'app-name', a.name), el('div', 'app-note' + (bad ? ' bad' : ''), note));
-      if (a.list) main.append(el('div', 'app-note', 'Codex’s menu gets ' + a.list.count + (a.list.count === 1 ? ' model' : ' models') + ' from Plaz. Last changed at ' + fmtTime(a.list.at).slice(0, 5) + '. Restart Codex to see changes.'));
+      if (a.list) main.append(el('div', 'app-note', 'Codex’s menu gets ' + a.list.count + (a.list.count === 1 ? ' model' : ' models') + ' from Plaz. Last changed at ' + fmtTime(a.list.at).slice(0, 5) + '. Restart Codex to see changes.' + (a.list.choose ? ' You pick the provider in that menu.' : '')));
       const o = a.connected && openApps[id] && openApps[id].stale ? openApps[id] : null;
       if (o) main.append(el('div', 'app-note bad', o.canRestart ? 'Open since before the last change. Restart it to use the new settings.' : 'Open since before the last change. Close it and open it again.'));
       const side = el('div', 'app-side');

@@ -289,7 +289,10 @@ export function createApps(deps) {
       const modelAt = top.findIndex((line) => /^\s*model\s*=/.test(line));
       const saved = /^(\s*model\s*=\s*)(["'])([^"']+)\2(.*)$/.exec(top[modelAt] || '');
       const picked = saved && splitProvider(saved[3], catalog ? formerly.filter((name) => !names.includes(name)) : [...new Set([...names, ...formerly])]);
-      if (picked) top[modelAt] = `${saved[1]}${JSON.stringify(picked.model)}${saved[4]}`;
+      const visible = (catalog?.models || []).filter((m) => m.visibility === 'list').map((m) => m.slug);
+      const wanted = picked?.model || saved?.[3];
+      const inMenu = !wanted || !visible.length || visible.includes(wanted) ? wanted : [`${wanted}@${active('codex')?.name}`, ...names.map((name) => `${wanted}@${name}`), splitProvider(wanted, names)?.model].find((slug) => visible.includes(slug)) || wanted;
+      if (saved && inMenu !== saved[3]) top[modelAt] = `${saved[1]}${JSON.stringify(inMenu)}${saved[4]}`;
       const entries = [{ id: CODEX_PROVIDER, name: 'Plaz Proxy', url: `${appUrl('codex')}/v1` }, ...(hadOldBlock ? [{ id: OLD_PROVIDER, name: 'Plaz Proxy', url: `${appUrl('codex')}/v1` }] : []), ...extras];
       const signedIn = connect && codexSignedIn();
       const catalogFile = path.join(appPaths.codexDir(), CATALOG_FILE);
@@ -321,7 +324,7 @@ export function createApps(deps) {
       if (connect && !wasConnected) savePrevious({ codex: before });
       if (catalog && !isOwnCatalog) savePrevious({ codexCatalog: theirs || null });
       const newList = !!catalog && writeAppFile(catalogFile, `${JSON.stringify({ models: catalog.models })}\n`);
-      if (catalog && !preview) codexList = { tag: catalog.tag, count: catalog.models.length, at: fs.statSync(catalogFile).mtime.toISOString() };
+      if (catalog && !preview) codexList = { tag: catalog.tag, count: visible.length, choose: providers().length > 1, at: fs.statSync(catalogFile).mtime.toISOString() };
       const restart = connect && wasConnected && [CATALOG_FILE, 'requires_openai_auth = true'].some((part) => text.includes(part) !== next.includes(part));
       const updated = writeAppFile(file, next.replace(/\n/g, text.includes('\r\n') ? '\r\n' : '\n'), wasConnected ? '' : text);
       if (!catalog && !preview) {
@@ -802,7 +805,7 @@ export function createApps(deps) {
       name: APP_NAMES[id],
       connected: check(app.connected),
       installed: check(app.installed),
-      ...(id === 'codex' && codexList && check(app.connected) ? { list: { count: codexList.count, at: codexList.at } } : {}),
+      ...(id === 'codex' && codexList && check(app.connected) ? { list: { count: codexList.count, at: codexList.at, choose: codexList.choose } } : {}),
       ...(notes.get(id) ? { note: notes.get(id).text, noteOk: notes.get(id).ok, syncedAt: notes.get(id).at } : {}),
     }]));
     if (!deps.environment?.supported && !list.tools.connected) list.tools.unsupported = 'Only Windows lets Plaz set this for you. On this computer, set OPENAI_BASE_URL and OPENAI_API_KEY yourself with the address and key on this page.';

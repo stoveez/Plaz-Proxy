@@ -10,7 +10,7 @@
   <img alt="Discord" src="https://img.shields.io/badge/Discord-%40plazisthechosen.-5865F2?style=for-the-badge&logo=discord&logoColor=white" />
 </p>
 
-**Plaz Proxy v3.1.2**  
+**Plaz Proxy v3.1.3**  
 Keeps AI apps working when a provider is overloaded, and stops providers from quietly giving you a cheaper model.
 
 > **[Download Plaz-Proxy-Setup.exe](https://github.com/stoveez/Plaz-Proxy/releases/latest)**
@@ -69,9 +69,12 @@ Open **Apps**. Plaz checks which apps are on your PC. Connect one, or choose **C
 
 Codex normally shows its own list of models. While it is connected, it gets the list from Plaz instead:
 
-- `GPT-6.3-Astra` uses the provider picked in Plaz, and follows when you switch.
-- `GPT-6.3-Astra (My Provider)` always uses that provider, also in the middle of a chat. These show up when you have more than one provider. Another provider never steps in for them.
+- With more than one provider, every model shows its provider, like `GPT-6.3-Astra (My Provider)`. It always uses that provider, and another one never steps in for it. Switching provider in Plaz doesn't change it, so you pick the provider in Codex's menu.
+- With one provider, you just see `GPT-6.3-Astra`.
+- Chats that already use a model without a provider name keep working. They use the provider picked in Plaz.
 - Names you gave under **Model names** are used. Blocked models are left out. Codex shows up to 100 models, shared fairly between your providers.
+
+The **Persistent** effort uses the highest level your provider accepts: max, xhigh or high. Codex sends the word "disabled" for it, which Plaz replaces.
 
 To keep Codex's own list, turn off **Show my models in Codex** on the **Apps** page.
 
@@ -312,7 +315,7 @@ Installed copies look for a new version once a day at the [GitHub releases](http
 To publish a version, raise it in `package.json`, `src/server.mjs`, `public/dashboard.html` and `tests/proxy.test.mjs`, describe it in `CHANGELOG.md`, and push a tag:
 
 ```bash
-git tag v3.1.2 && git push origin v3.1.2
+git tag v3.1.3 && git push origin v3.1.3
 ```
 
 `.github/workflows/release.yml` then builds the installer and creates the release. You can also publish a release with a new tag on the GitHub website, without a file: the installer is built and added within a few minutes. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.

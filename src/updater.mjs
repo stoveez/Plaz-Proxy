@@ -134,13 +134,20 @@ export function createUpdater({ version, channelFile, canInstall, log }) {
     try {
       const file = await download(state.available);
       log({ event: 'update_install', version: state.available.version });
+      const failed = () => {
+        if (!state.installing) return;
+        state.installing = false;
+        state.error = 'The update did not finish. Close other programs that may block it and try again, or run the setup file yourself.';
+        log({ event: 'update_failed', version: state.available?.version });
+      };
       await new Promise((resolve, reject) => {
         const child = spawn(file, ['/S', '/UPDATE'], { detached: true, stdio: 'ignore' });
         child.once('error', reject);
         child.once('spawn', resolve);
+        child.once('exit', failed);
         child.unref();
       });
-      setTimeout(() => { state.installing = false; }, 5 * 60_000).unref();
+      setTimeout(failed, 5 * 60_000).unref();
       return info();
     } catch (e) {
       state.installing = false;

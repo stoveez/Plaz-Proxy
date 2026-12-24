@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 export const NOT_CHAT = /embed|image|audio|realtime|transcribe|tts|whisper|dall|moderation|rerank|video|sora|veo|imagen|ocr|guard/i;
 export const MOST_MODELS = 100;
+const MOST_HIDDEN = 30;
 const DEFAULT_SIZE = 272_000;
 const CLAUDE_SIZE = 200_000;
 const LEVEL_TEXT = {
@@ -83,9 +84,12 @@ export function createCodexModels({ providers, active, usableModels, listOf, lab
       size: Math.floor(Number(sizeOf(mode, id)) || 0),
     });
     const several = providers().length > 1;
-    let own = modelsOf(main).map((id) => row(main, id));
-    if (!own.length) own = [...official().models.values()].filter((m) => m.visibility === 'list' && !isBlocked(main, m.slug)).map((m) => row(main, m.slug));
-    const groups = [own, ...(several ? providers().map((mode) => modelsOf(mode).map((id) => row(mode, id, true))) : [])];
+    const order = [main, ...providers().filter((mode) => mode.name !== main.name)];
+    const usual = () => [...official().models.values()].filter((m) => m.visibility === 'list' && !isBlocked(main, m.slug)).map((m) => m.slug);
+    const groups = (several ? order : [main]).map((mode) => {
+      const ids = modelsOf(mode);
+      return (ids.length || mode !== main ? ids : usual()).map((id) => row(mode, id, several));
+    });
     const taken = groups.map(() => 0);
     let left = MOST_MODELS;
     for (let more = true; more && left > 0;) {
@@ -99,10 +103,17 @@ export function createCodexModels({ providers, active, usableModels, listOf, lab
       });
     }
     const seen = new Set();
-    return groups.flatMap((group, i) => group.slice(0, taken[i])).filter((r) => !seen.has(r.slug) && seen.add(r.slug));
+    const visible = groups.flatMap((group, i) => group.slice(0, taken[i]));
+    const plain = several ? groups[0].slice(0, MOST_HIDDEN).map((r) => ({ ...row(main, r.id), hidden: true })) : [];
+    return [...visible, ...plain].filter((r) => !seen.has(r.slug) && seen.add(r.slug));
   }
 
   function entryOf(row, at) {
+    const entry = visibleEntry(row, at);
+    return row.hidden ? { ...entry, visibility: 'hide' } : entry;
+  }
+
+  function visibleEntry(row, at) {
     const shown = { slug: row.slug, display_name: row.name, description: row.about, priority: at + 1, supported_in_api: true };
     const smaller = (known) => (row.size && row.size < known.context_window ? { context_window: row.size, max_context_window: row.size } : {});
     const exact = exactOf(row.id);

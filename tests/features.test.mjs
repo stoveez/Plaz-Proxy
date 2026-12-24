@@ -240,6 +240,33 @@ test('updates must be newer, signed by the release key and unmodified', async ()
   assert.equal(createUpdater({ version: '2.2.0', channelFile: '', canInstall: () => true, log: () => {} }).info().configured, false);
 });
 
+test('an update that stops early says so instead of installing forever', { skip: process.platform === 'win32' }, async () => {
+  const run = async (script) => {
+    const setup = Buffer.from(`#!/bin/sh\n${script}\n`);
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+    let address = '';
+    const server = http.createServer((q, s) => {
+      if (q.url !== '/m.json') return s.end(setup);
+      const payload = Buffer.from(JSON.stringify({ app: 'plaz-proxy', version: '9.0.0', url: `${address}/setup.exe`, sha256: crypto.createHash('sha256').update(setup).digest('hex'), size: setup.length }));
+      json(s, 200, { payload: payload.toString('base64'), signature: crypto.sign(null, payload, privateKey).toString('base64') });
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    closers.push(() => server.close());
+    address = `http://127.0.0.1:${server.address().port}`;
+    const channelFile = path.join(tmp, `channel-${server.address().port}.json`);
+    fs.writeFileSync(channelFile, JSON.stringify({ url: `${address}/m.json`, publicKey: publicKey.export({ type: 'spki', format: 'pem' }) }));
+    const updater = createUpdater({ version: '2.2.0', channelFile, canInstall: () => true, log: () => {} });
+    await updater.install();
+    await new Promise((r) => setTimeout(r, 700));
+    return updater.info();
+  };
+  const stopped = await run('exit 2');
+  assert.equal(stopped.installing, false);
+  assert.match(stopped.error, /did not finish/);
+  const busy = await run('sleep 2');
+  assert.deepEqual([busy.installing, busy.error], [true, '']);
+});
+
 test('the release script signs releases with one lasting key', () => {
   const dir = fs.mkdtempSync(path.join(tmp, 'rel-'));
   for (const d of ['scripts', 'windows', 'dist']) fs.mkdirSync(path.join(dir, d));

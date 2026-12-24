@@ -97,6 +97,16 @@ Function .onInstSuccess
   ClearErrors
   ${GetOptions} $R0 "/UPDATE" $R1
   ${IfNot} ${Errors}
+    Exec '"$INSTDIR\PlazProxy.exe" --updated'
+  ${EndIf}
+FunctionEnd
+
+Function .onInstFailed
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/UPDATE" $R1
+  ${IfNot} ${Errors}
+  ${AndIf} ${FileExists} "$INSTDIR\PlazProxy.exe"
     Exec '"$INSTDIR\PlazProxy.exe"'
   ${EndIf}
 FunctionEnd

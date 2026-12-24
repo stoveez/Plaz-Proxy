@@ -77,7 +77,7 @@ for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('ABDO_')) process.env[`PLAZ_${name.slice(5)}`] ??= value;
 }
 
-const VERSION = '3.1.2';
+const VERSION = '3.1.3';
 
 const DEFAULTS = {
   host: '127.0.0.1',
@@ -2810,6 +2810,45 @@ function forgetUnreadable(ctx, req, up, sent, failure) {
 const noEffortNone = new Set();
 const effortId = (ctx, up) => `${up.baseUrl}\n${ctx.stats.upstreamModel || ctx.stats.model}`;
 
+const TOP_EFFORTS = ['max', 'xhigh', 'high'];
+const refusedEfforts = new Map();
+const isPersistent = (ctx, req) => req.method === 'POST' && !!(ctx.stats.app === 'codex' || req.headers['x-codex-window-id']) && ctx.stats.askedEffort === 'disabled';
+
+function topEffort(ctx, up) {
+  const refused = refusedEfforts.get(effortId(ctx, up)) || new Set();
+  const known = apps.levelsOf(ctx.stats.upstreamModel || ctx.stats.model);
+  const levels = TOP_EFFORTS.filter((level) => !known || known.includes(level));
+  return levels.find((level) => !refused.has(level)) || levels.at(-1);
+}
+
+function raisePersistent(ctx, req, up, source) {
+  if (!isPersistent(ctx, req)) return source;
+  try {
+    const json = JSON.parse(source.toString('utf8'));
+    if (readEffort(json) !== 'disabled') return source;
+    const effort = topEffort(ctx, up);
+    if (json.reasoning_effort) json.reasoning_effort = effort;
+    else json.reasoning.effort = effort;
+    ctx.stats.effort = `${effort} (persistent)`;
+    return Buffer.from(JSON.stringify(json));
+  } catch {
+    return source;
+  }
+}
+
+function lowerPersistent(ctx, req, up, failure) {
+  if (!isPersistent(ctx, req) || ![400, 422].includes(failure.status) || !/effort|reasoning/i.test(failure.text)) return false;
+  const effort = topEffort(ctx, up);
+  const refused = refusedEfforts.get(effortId(ctx, up)) || new Set();
+  if (refused.has(effort)) return false;
+  refused.add(effort);
+  refusedEfforts.set(effortId(ctx, up), refused);
+  const next = topEffort(ctx, up);
+  if (next === effort) return false;
+  logEvent({ id: ctx.stats.id, event: 'effort_lowered', mode: up.name, model: ctx.stats.upstreamModel, from: effort, to: next, reason: 'provider does not accept this effort' });
+  return true;
+}
+
 function dropEffortNone(ctx, req, up, source) {
   if (req.method !== 'POST' || !noEffortNone.has(effortId(ctx, up))) return source;
   try {
@@ -2826,7 +2865,7 @@ function dropEffortNone(ctx, req, up, source) {
 }
 
 function prepareAttempt(ctx, req, up, original) {
-  const shaped = shapeHistory(ctx, req, up, dropUnreadable(req, up, dropEffortNone(ctx, req, up, original)));
+  const shaped = shapeHistory(ctx, req, up, dropUnreadable(req, up, raisePersistent(ctx, req, up, dropEffortNone(ctx, req, up, original))));
   return { ...prepareRoute(ctx, req, up, shaped.source), source: original, headers: shaped.headers };
 }
 
@@ -2910,6 +2949,7 @@ function adaptAttempt(ctx, req, up, sent, failure) {
     logEvent({ id: ctx.stats.id, event: 'effort_dropped', mode: up.name, model: ctx.stats.upstreamModel, reason: 'provider does not accept thinking turned off' });
     return true;
   }
+  if (lowerPersistent(ctx, req, up, failure)) return true;
   if (req.method === 'POST' && forgetUnreadable(ctx, req, up, sent, failure)) return true;
   if (failure.status >= 400 && failure.status < 500 && adaptHistory(ctx, req, up, sent, failure.text)) return true;
   const client = req.method === 'POST' ? formatOf(req.url) : '';
@@ -5053,7 +5093,7 @@ async function handleRequest(req, res) {
       return;
     }
     const read = parseStreamFlag(req.method, routeUrl, bodyBuf);
-    if (!modeMatch && read.isJson && read.model.includes('@') && !listedBy(requestMode, read.model)) {
+    if (read.isJson && read.model.includes('@') && !listedBy(requestMode, read.model)) {
       const picked = splitProvider(read.model, cfg.upstreams.map((m) => m.name));
       const rewritten = picked && rewriteBodyModel(bodyBuf, picked.model);
       if (rewritten) {
@@ -5090,6 +5130,7 @@ async function handleRequest(req, res) {
     stats.stream = isStreaming;
     stats.model = model;
     stats.effort = effort || undefined;
+    stats.askedEffort = stats.effort;
     stats.mode = requestMode.name;
     stats.upstream = requestMode.name;
 

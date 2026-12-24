@@ -8,7 +8,7 @@ import { createCodexModels, splitProvider } from '../src/codexmodels.mjs';
 import { isUnreadableThinking, thinkingIds, withoutThinking } from '../src/turns.mjs';
 
 const mode = (name, p, more = {}) => ({ name, baseUrl: p.url, bearerToken: `key-${name}-1234567890`, ...more });
-const shown = (list) => Object.fromEntries(list.models.map((m) => [m.slug, m.display_name]));
+const shown = (list) => Object.fromEntries(list.models.filter((m) => m.visibility === 'list').map((m) => [m.slug, m.display_name]));
 const ask = (model, more = {}) => ({ model, input: [{ type: 'message', role: 'user', content: 'hi' }], ...more });
 const NEEDED = ['slug', 'display_name', 'supported_reasoning_levels', 'shell_type', 'visibility', 'supported_in_api', 'priority', 'support_verbosity', 'truncation_policy', 'base_instructions', 'experimental_supported_tools'];
 let homes = 0;
@@ -38,8 +38,6 @@ test('Codex sees every provider, with the names used in Plaz', async () => {
   const { pc } = await connected([mode('One', a, { blockedModels: ['gpt-6-luna'] }), mode('Two Go', b, { modelNames: { 'odd-model': 'My Odd One' } })]);
   const list = pc.list();
   assert.deepEqual(shown(list), {
-    'gpt-6.3-astra': 'GPT-6.3-Astra',
-    'gpt-6-sol': 'GPT-6-Sol',
     'gpt-6.3-astra@One': 'GPT-6.3-Astra (One)',
     'gpt-6-sol@One': 'GPT-6-Sol (One)',
     'gpt-6.3-astra@Two Go': 'GPT-6.3-Astra (Two Go)',
@@ -48,6 +46,7 @@ test('Codex sees every provider, with the names used in Plaz', async () => {
   });
   for (const m of list.models) for (const field of NEEDED) assert.ok(m[field] !== undefined && m[field] !== null, `${m.slug} has ${field}`);
   assert.deepEqual(list.models.map((m) => m.priority), list.models.map((_, i) => i + 1));
+  assert.deepEqual(list.models.filter((m) => m.visibility === 'hide').map((m) => m.slug), ['gpt-6.3-astra', 'gpt-6-sol'], 'older chats still find their model');
   assert.equal(list.models.find((m) => m.slug === 'claude-opus-5-6@Two Go').context_window, 180000);
   assert.doesNotMatch(JSON.stringify(list), /key-One|key-Two|127\.0\.0\.1/);
 });
@@ -113,9 +112,11 @@ test('a long list is shared fairly between providers', () => {
   const modes = ['A', 'B', 'C'].map((name) => ({ name }));
   const lists = { A: 200, B: 200, C: 3 };
   const made = createCodexModels({ providers: () => modes, active: () => modes[0], usableModels: (m, ids) => ids, listOf: (m) => Array.from({ length: lists[m.name] }, (_, i) => ({ id: `x-${i}` })), labelFor: (m, id) => id, sizeOf: () => null, levelsOf: () => null, isBlocked: () => false }).list().models;
-  assert.equal(made.length, 100);
-  const count = (end) => made.filter((m) => m.slug.endsWith(end)).length;
-  assert.deepEqual([made.filter((m) => !m.slug.includes('@')).length, count('@A'), count('@B'), count('@C')], [33, 32, 32, 3]);
+  const menu = made.filter((m) => m.visibility === 'list');
+  assert.equal(menu.length, 100);
+  assert.deepEqual(made.slice(0, 100), menu, 'hidden ones come last');
+  const count = (end) => menu.filter((m) => m.slug.endsWith(end)).length;
+  assert.deepEqual([menu.filter((m) => !m.slug.includes('@')).length, count('@A'), count('@B'), count('@C')], [0, 49, 48, 3]);
   assert.deepEqual(splitProvider('m@x@Big One', ['One', 'Big One']), { model: 'm@x', provider: 'Big One' });
   assert.equal(splitProvider('@One', ['One']), null);
 });
@@ -128,7 +129,8 @@ test('connecting hands Codex the list as a file, and disconnecting cleans up', a
   assert.ok(top.includes(`model_catalog_json = ${JSON.stringify(pc.catalog)}`), 'the app only trusts a list in a file, named above all sections');
   assert.doesNotMatch(text, /model_catalog_url/, 'with an address alone the menu in the app stays empty');
   assert.match(text, /requires_openai_auth = false/);
-  fs.writeFileSync(pc.file, text.replace('model = "gpt-6-sol"', 'model = "gpt-6-sol@Two"'));
+  assert.match(text, /^model = "gpt-6-sol@One"$/m, 'the saved model is one that the menu shows');
+  fs.writeFileSync(pc.file, text.replace('model = "gpt-6-sol@One"', 'model = "gpt-6-sol@Two"'));
   await p.admin('settings', { app: 'codex', action: 'connect' });
   assert.match(pc.toml(), /model = "gpt-6-sol@Two"/);
   assert.equal(pc.toml().match(/model_catalog_json/g).length, 1);
@@ -213,7 +215,7 @@ test('Codex can go back to its own list', async () => {
   const pc = computer();
   const p = await proxy([mode('One', a), mode('Two', a)], { syncApps: false }, pc.env);
   await p.admin('settings', { app: 'codex', action: 'connect' });
-  fs.writeFileSync(pc.file, pc.toml().replace('model = "gpt-6-sol"', 'model = "gpt-6-sol@Two"'));
+  fs.writeFileSync(pc.file, pc.toml().replace('model = "gpt-6-sol@One"', 'model = "gpt-6-sol@Two"'));
   assert.equal((await p.admin('settings', { codexModels: false })).codexModels, false);
   assert.doesNotMatch(pc.toml(), /model_catalog_json/);
   assert.equal(fs.existsSync(pc.catalog), false);
@@ -221,4 +223,43 @@ test('Codex can go back to its own list', async () => {
   assert.equal((await p.admin('settings')).apps.codex.list, undefined);
   await p.admin('settings', { codexModels: true });
   assert.match(pc.toml(), /model_catalog_json/);
+});
+
+test('the saved model stays one that the menu shows', async () => {
+  const a = await provider(['gpt-6-sol']);
+  const b = await provider(['gpt-6.3-astra']);
+  const saved = (pc) => /^model = "(.+)"$/m.exec(pc.toml())[1];
+  const { p, pc } = await connected([mode('One', a), mode('Two', b)], {}, { 'config.toml': 'model = "gpt-6.3-astra"\n' });
+  assert.equal(saved(pc), 'gpt-6.3-astra@Two', 'only the other provider has it');
+  await p.admin('mode', { name: 'Two' });
+  await p.admin('settings', { app: 'all', action: 'sync' });
+  assert.equal(saved(pc), 'gpt-6.3-astra@Two');
+  const r = await p.send(ask('gpt-6-sol@One'), '/m/Two/v1/responses');
+  assert.equal(r.status, 200);
+  assert.deepEqual([a.hits.length, b.hits.length], [1, 0], 'the name in the menu wins over the profile');
+  const alone = await connected([mode('Two', b)], {}, { 'config.toml': 'model = "gpt-6.3-astra@Two"\n' });
+  assert.equal(saved(alone.pc), 'gpt-6.3-astra');
+  const unknown = await connected([mode('One', a), mode('Two', b)], {}, { 'config.toml': 'model = "my-own"\n' });
+  assert.equal(saved(unknown.pc), 'my-own');
+});
+
+test('Persistent uses the highest effort the provider accepts', async () => {
+  const a = await provider(['gpt-6.3-astra', 'gpt-5.5']);
+  const b = await provider(['gpt-6.3-astra']);
+  const effort = (body) => body.reasoning?.effort ?? body.reasoning_effort;
+  b.answer = (q, s, body) => (['max', 'xhigh'].includes(effort(body)) ? json(s, 400, { error: { message: `Unsupported value: '${effort(body)}' for reasoning.effort`, type: 'invalid_request_error' } }) : json(s, 200, { id: 'r', model: body.model, status: 'completed', output: [] }));
+  const p = await proxy([mode('One', a), mode('Two', b, { api: 'responses' })]);
+  const persistent = { reasoning: { effort: 'disabled', context: 'all_turns' } };
+  await p.send(ask('gpt-6.3-astra@One', persistent), '/a/codex/v1/responses');
+  assert.deepEqual(a.hits[0].body.reasoning, { effort: 'max', context: 'all_turns' });
+  assert.equal((await p.last()).effort, 'max (persistent)');
+  await p.send(ask('gpt-5.5@One', persistent), '/a/codex/v1/responses');
+  assert.equal(a.hits[1].body.reasoning.effort, 'xhigh', 'the highest this model knows');
+  for (let i = 0; i < 2; i++) assert.equal((await p.send(ask('gpt-6.3-astra@Two', persistent), '/a/codex/v1/responses')).status, 200);
+  assert.deepEqual(b.hits.map((h) => h.body.reasoning.effort), ['max', 'xhigh', 'high', 'high'], 'found once, then remembered');
+  assert.equal((await p.last()).effort, 'high (persistent)');
+  await p.send(ask('gpt-6.3-astra@One', persistent), '/a/opencode/v1/responses');
+  assert.equal(a.hits[2].body.reasoning.effort, 'disabled', 'other apps may mean it');
+  await p.send(ask('gpt-6.3-astra@One', { reasoning: { effort: 'low' } }), '/a/codex/v1/responses');
+  assert.equal(a.hits[3].body.reasoning.effort, 'low');
 });

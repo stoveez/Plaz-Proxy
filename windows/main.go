@@ -223,6 +223,23 @@ func openWindow(url string) {
 	shellExecute.Call(0, ptr(text("open")), ptr(text(url)), 0, 0, 1)
 }
 
+func closeWindow() {
+	find := func() uintptr {
+		hwnd, _, _ := findWindow.Call(ptr(text("Chrome_WidgetWin_1")), ptr(text(appName)))
+		return hwnd
+	}
+	for i := 0; i < 30; i++ {
+		hwnd := find()
+		if hwnd == 0 {
+			return
+		}
+		if i%10 == 0 {
+			postMessage.Call(hwnd, 0x0010, 0, 0)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+}
+
 func startAndOpen(show bool) {
 	if !busy.TryLock() {
 		return
@@ -550,7 +567,12 @@ func main() {
 	}
 	go watchAlerts()
 	go watchStatus()
-	go startAndOpen(!background)
+	go func() {
+		if action == "--updated" {
+			closeWindow()
+		}
+		startAndOpen(!background)
+	}()
 
 	var m message
 	for {
