@@ -90,6 +90,8 @@ test('a fingerprint check asks the provider itself and falls back to what it off
   for (const [i, x] of Object.entries(s.run.samples)) {
     assert.ok(['done', 'capped'].includes(x.state), `${x.state} ${x.error}`);
     assert.equal(x.count, questions[i].expected_count);
+    assert.equal(x.picks.length, x.count);
+    assert.ok(x.picks.every((n) => n >= 1 && n <= 355));
   }
   assert.ok(a.hits.every((h) => h.key === 'secret-key-1234567'));
   assert.equal((await p.last()).app, 'fp');
@@ -104,6 +106,7 @@ test('without the library there is a clear message, and app-only providers are r
   a.answer = (q, s) => json(s, 403, { error: { code: 'client_not_allowed', message: 'only codex' } });
   const p = await proxy([{ name: 'a', baseUrl: a.url, bearerToken: 'k' }], {}, { PLAZ_FINGERPRINT_SITE: 'http://127.0.0.1:9/data/' });
   const f = (body) => p.admin('fingerprint', body);
+  assert.deepEqual((await f({ op: 'past' })).result, []);
   await f({ op: 'refresh' });
   let s = await f();
   assert.equal(s.phase, 'failed');
@@ -144,6 +147,19 @@ test('with the real library: load, compare, update and keep working offline', { 
   assert.equal(r.results[0].id, model.id);
   assert.ok(r.results[0].p > 0.9);
   assert.equal(r.palette.length, 144);
+  assert.equal(r.counts.length, 355);
+  assert.equal(r.saved, '', 'only checks from the page are kept');
+  const check = (about) => f({ op: 'analyze', about, outputs: saved.map((x) => ({ text: x.text, expected_count: x.expected })) });
+  await check({ provider: 'a', model: model.id });
+  await check({ provider: 'a', model: model.id });
+  await check({ provider: 'a', model: 'gpt-4o', asked: 'gpt-4o' });
+  let past = (await f({ op: 'past' })).result;
+  assert.deepEqual(past.map((c) => [c.provider, c.model]), [['a', 'gpt-4o'], ['a', model.id]], 'the same answers are kept once');
+  assert.ok(past[0].results.length <= 9 && past[0].results.some((x) => x.id === 'gpt-4o'));
+  assert.doesNotMatch(JSON.stringify(past), /"text"|"prompt"/);
+  past = (await f({ op: 'forget', id: past[0].id })).result;
+  assert.equal(past.length, 1);
+  assert.deepEqual((await f({ op: 'forget' })).result, []);
   const shuffled = (await f({ op: 'analyze', outputs: [1, 2, 3].map(() => ({ text: Array.from({ length: 300 }, (_, i) => i + 1).join(', '), expected_count: 300 })) })).result;
   assert.equal(shuffled.decision, 'not_model');
   asked.length = 0;

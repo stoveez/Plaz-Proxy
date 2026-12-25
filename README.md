@@ -10,7 +10,7 @@
   <img alt="Discord" src="https://img.shields.io/badge/Discord-%40plazisthechosen.-5865F2?style=for-the-badge&logo=discord&logoColor=white" />
 </p>
 
-**Plaz Proxy v3.1.7**  
+**Plaz Proxy v3.2.0**  
 Keeps AI apps working when a provider is overloaded, and stops providers from quietly giving you a cheaper model.
 
 > **[Download Plaz-Proxy-Setup.exe](https://github.com/stoveez/Plaz-Proxy/releases/latest)**
@@ -222,7 +222,7 @@ A small chat for trying a model. Under each answer you see which model your prov
 
 ## Fingerprint
 
-Your provider reports the name of the model that answers, and it can lie. The **Fingerprint** page asks the model for about 300 “random” numbers, three times. Every model has habits when it does that, so the numbers show which one is behind it.
+Your provider reports the name of the model that answers, and it can lie. The **Fingerprint** page asks the model for about 300 “random” numbers, three times. Every model has habits when it does that, so the numbers show which one is behind it. The page draws them as a fingerprint, with one dash for each number from 1 to 355, and tells you if it is the model you asked for. It keeps your last 60 checks, because some providers only swap the model now and then.
 
 - **Paste answers** works with any app or chat website: send each question in a new chat and paste the answer back. **Automatic** sends the questions to your provider for you, which doesn't work with providers that only answer Codex or OpenCode.
 - The result is strong evidence, not proof. A model that isn't in the library still gets a closest match.
@@ -316,7 +316,7 @@ Installed copies look for a new version once a day at the [GitHub releases](http
 To publish a version, raise it in `package.json`, `src/server.mjs`, `public/dashboard.html` and `tests/proxy.test.mjs`, describe it in `CHANGELOG.md`, and push a tag:
 
 ```bash
-git tag v3.1.7 && git push origin v3.1.7
+git tag v3.2.0 && git push origin v3.2.0
 ```
 
 `.github/workflows/release.yml` then builds the installer and creates the release. You can also publish a release with a new tag on the GitHub website, without a file: the installer is built and added within a few minutes. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.

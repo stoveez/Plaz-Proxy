@@ -1,4 +1,6 @@
 // fingerprint.mjs - src/fingerprint.mjs - starts the fingerprint worker when it is needed and stops it when it is not
+import fs from 'node:fs';
+import path from 'node:path';
 import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 
@@ -6,7 +8,10 @@ const IDLE_MS = 10 * 60_000;
 export const FINGERPRINT_SITE = 'https://lm.ikale.io/data/';
 const MIRRORS = ['https://cdn.jsdelivr.net/npm/lmfpd-data@latest/', 'https://cdn.jsdmirror.com/npm/lmfpd-data@latest/'];
 const FORMATS = { chat: ['openai'], responses: ['responses'], messages: ['anthropic'] };
+const KEEP = 60;
 const TIERS = ['default', 'flex', 'fast', 'ultrafast'];
+
+const plain = (name) => String(name || '').toLowerCase().split('/').at(-1).replace(/[^a-z0-9]+/g, '-');
 
 export function createFingerprint({ dir, fontFile, baseUrlFor, responsesOnly, log = () => {} }) {
   let worker = null;
@@ -73,6 +78,46 @@ export function createFingerprint({ dir, fontFile, baseUrlFor, responsesOnly, lo
     });
   }
 
+  const pastFile = path.join(dir, 'checks.json');
+  let past = null;
+
+  function readPast() {
+    if (past) return past;
+    try {
+      const list = JSON.parse(fs.readFileSync(pastFile, 'utf8'));
+      past = Array.isArray(list) ? list.filter((c) => c?.id && Array.isArray(c.results) && Array.isArray(c.counts)) : [];
+    } catch {
+      past = [];
+    }
+    return past;
+  }
+
+  function writePast() {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(`${pastFile}.tmp`, JSON.stringify(past));
+      fs.renameSync(`${pastFile}.tmp`, pastFile);
+    } catch (e) {
+      log({ event: 'fingerprint_failed', reason: `could not save the list of checks: ${String(e?.message || e).slice(0, 160)}` });
+    }
+  }
+
+  function remember(result, about) {
+    if (!result?.results?.length) return '';
+    const text = (value) => String(value || '').trim().slice(0, 200);
+    const entry = { id: crypto.randomBytes(5).toString('hex'), at: Date.now(), provider: text(about.provider), model: text(about.model), auto: about.auto === true, ...result, results: result.results.slice(0, 8) };
+    const asked = plain(entry.model);
+    const own = result.results.find((r) => about.asked && r.id === about.asked) || asked && result.results.find((r) => [r.id, r.name].some((n) => plain(n) === asked));
+    if (own && !entry.results.includes(own)) entry.results.push(own);
+    const list = readPast();
+    const same = list.findIndex((c) => c.model === entry.model && c.provider === entry.provider && c.counts.join() === entry.counts.join());
+    if (same >= 0) entry.id = list.splice(same, 1)[0].id;
+    list.unshift(entry);
+    list.length = Math.min(list.length, KEEP);
+    writePast();
+    return entry.id;
+  }
+
   function cleanSamples(list) {
     if (!Array.isArray(list) || !list.length || list.length > 3) throw new Error('Choose one to three samples.');
     return list.map((s) => {
@@ -89,6 +134,16 @@ export function createFingerprint({ dir, fontFile, baseUrlFor, responsesOnly, lo
     noteAppOnly: () => { appOnly = true; },
     snapshot: () => ({ ...status, run: run ? { ...run, appOnly } : null }),
     ask,
+    past: () => readPast(),
+    forget(id) {
+      past = id ? readPast().filter((c) => c.id !== id) : [];
+      writePast();
+      return past;
+    },
+    async analyze(body) {
+      const result = await ask('analyze', { outputs: body.outputs });
+      return { ...result, saved: body.about ? remember(result, body.about) : '' };
+    },
     async start(body, mode) {
       if (run && !run.done) throw new Error('A check is already running.');
       const samples = cleanSamples(body.samples);

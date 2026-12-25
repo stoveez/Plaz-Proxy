@@ -34,7 +34,7 @@
 
   <text x="166" y="112" font-family="SF Pro Display, Plus Jakarta Sans, Helvetica Neue, sans-serif" font-size="52" font-weight="700" fill="#ffffff" letter-spacing="-1.2">Plaz Proxy</text>
   <rect x="473" y="82" width="66" height="26" rx="13" fill="rgba(90,200,250,0.18)" stroke="rgba(90,200,250,0.45)"/>
-  <text x="506" y="100" text-anchor="middle" font-family="SF Pro Text, Inter, sans-serif" font-size="13" font-weight="600" fill="#5ac8fa">v3.1.7</text>
+  <text x="506" y="100" text-anchor="middle" font-family="SF Pro Text, Inter, sans-serif" font-size="13" font-weight="600" fill="#5ac8fa">v3.2.0</text>
   <text x="168" y="148" font-family="SF Pro Text, Inter, sans-serif" font-size="20" fill="rgba(235,235,245,0.72)">Local retry proxy for OpenAI-compatible agents, apps and SDKs.</text>
 
   <rect x="64" y="190" width="232" height="36" rx="18" fill="rgba(0,122,255,0.68)" stroke="rgba(90,200,250,0.5)"/>

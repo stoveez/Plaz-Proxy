@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.2.0 — A new Fingerprint page
+- **A real fingerprint.** Every number the model writes becomes a dash in a print that fills in while it answers. Its colors come from the library, so similar models look alike and a swapped one stands out.
+- **A clear verdict:** "It's really gpt-6.3-astra", "This isn't gpt-6.3-astra", or "Not sure yet", with how well the answers fit the model you asked for and the one they fit best. This works for pasted answers too.
+- **Earlier checks** are kept on your PC, sorted by model and provider, because some providers only swap the model now and then. Select one to open it again.
+- **Copy picture** puts the result on your clipboard, ready to paste into a chat.
+- The page now shows one step at a time. The result appears by itself once the third answer is pasted.
+- If a provider only answers coding apps, one button takes you to pasting answers instead.
+
 ## v3.1.7 — Catches more fallbacks
 - **The model blocker checks more places.** It used to miss a swap when only the headers around an answer admitted it, when the provider sent a normal answer as plain text or as a stream nobody asked for, or when a second header named another model.
 - **LiteLLM fallbacks are caught.** Many providers run on it. It reports when its own fallback model answered, even if the answer still carries the name you asked for. Plaz now asks again, and stops the answer if it happens again.

@@ -77,7 +77,7 @@ for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('ABDO_')) process.env[`PLAZ_${name.slice(5)}`] ??= value;
 }
 
-const VERSION = '3.1.7';
+const VERSION = '3.2.0';
 
 const DEFAULTS = {
   host: '127.0.0.1',
@@ -4695,7 +4695,10 @@ async function handleRequest(req, res) {
             const mode = body.name ? getMode(String(body.name)) : defaultMode();
             if (!mode) throw new Error('Add a provider first.');
             result = await fingerprint.start(body, mode);
-          } else if (['open', 'refresh', 'prompts', 'count', 'analyze', 'models', 'references', 'stop'].includes(body.op)) result = await fingerprint.ask(body.op, body);
+          } else if (body.op === 'past') result = fingerprint.past();
+          else if (body.op === 'forget') result = fingerprint.forget(String(body.id || ''));
+          else if (body.op === 'analyze') result = await fingerprint.analyze(body);
+          else if (['open', 'refresh', 'prompts', 'count', 'models', 'references', 'stop'].includes(body.op)) result = await fingerprint.ask(body.op, body);
           else throw new Error('Unknown fingerprint step.');
         } catch (e) {
           throw providerValidationError(e.message);

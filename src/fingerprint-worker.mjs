@@ -194,13 +194,16 @@ function refresh(force) {
   return busy;
 }
 
-const counted = (text, expected) => ({ count: engine.requestedNumbers(engine.parseNumbers(String(text || '')), expected).length, minimum: engine.minimumNumbers(expected) });
+const picksOf = (text, expected) => engine.requestedNumbers(engine.parseNumbers(String(text || '')), expected).filter((n) => n >= 1 && n <= 355);
+const counted = (text, expected) => ({ count: engine.requestedNumbers(engine.parseNumbers(String(text || '')), expected).length, minimum: engine.minimumNumbers(expected), picks: picksOf(text, expected) });
 
 function analyze(outputs) {
   if (!lib) throw new Error('The library is still loading. Try again in a moment.');
   const clean = outputs.slice(0, 3).map((o) => ({ text: String(o.text || ''), expected_count: Number(o.expected_count) || 300 }));
   const a = engine.analyzeSharedOutputs(clean, lib.bank, lib.detector, { allowPartial: true });
   const abnormal = engine.anomalousSamples(clean.map((o, i) => (a.diagnostics[i]?.accepted ? o.text : '')));
+  const counts = Array(355).fill(0);
+  clean.forEach((o, i) => a.diagnostics[i]?.accepted && picksOf(o.text, o.expected_count).forEach((n) => counts[n - 1]++));
   let palette = null;
   try {
     const answers = clean.filter((_, i) => a.diagnostics[i].accepted).map((o) => engine.requestedNumbers(engine.parseNumbers(o.text), o.expected_count));
@@ -212,6 +215,7 @@ function analyze(outputs) {
     calibrated: a.probability_status === 'reference_calibrated',
     results: a.results.map((r) => ({ id: r.model, name: r.display_name, family: r.family_name, p: r.probability })),
     abnormal,
+    counts,
     palette,
     builtAt: lib.bank.built_at,
   };
@@ -221,7 +225,11 @@ const view = (r) => ({
   id: r.id,
   done: r.done,
   format: r.format,
-  samples: r.samples,
+  samples: Object.fromEntries(Object.entries(r.samples).map(([i, s]) => {
+    const text = r.live[i];
+    if (text && r.drawn[i]?.text !== text) r.drawn[i] = { text, picks: picksOf(text, r.expected[i]) };
+    return [i, { ...s, picks: r.drawn[i]?.picks || [] }];
+  })),
   probe: r.probe,
 });
 
@@ -249,8 +257,9 @@ function start(job) {
     const bytes = fs.readFileSync(fontFile);
     font = engine.promptRenderer(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
   }
-  const current = { id: job.id, done: false, format: job.formats[0], probe: null, samples: {}, stops: new Map(), stopAll: new AbortController() };
+  const current = { id: job.id, done: false, format: job.formats[0], probe: null, samples: {}, live: {}, drawn: {}, expected: {}, stops: new Map(), stopAll: new AbortController() };
   run = current;
+  for (const s of job.samples) current.expected[s.index] = s.expected_count;
   for (const s of job.samples) current.samples[s.index] = { state: 'pending', text: '', count: 0, error: '', ms: null, firstMs: null, model: '', tps: null };
   const tried = new Set();
   let nextTell = 0;
@@ -269,6 +278,7 @@ function start(job) {
         renderPrompt: job.image ? font : undefined,
       }, { id: s.id, prompt: s.prompt, expected_count: s.expected_count }, signal, (now) => {
         if (current.format !== format) return;
+        current.live[s.index] = now.rawText;
         current.samples[s.index] = { ...current.samples[s.index], state: now.state === 'streaming' ? 'streaming' : 'requesting', count: now.count, text: now.rawText.slice(-240), error: '' };
         if (Date.now() > nextTell) {
           nextTell = Date.now() + 150;
@@ -285,6 +295,7 @@ function start(job) {
         }
       }
       const ok = result.state === 'complete' || result.state === 'truncated';
+      current.live[s.index] = ok ? result.text : result.rawText;
       current.samples[s.index] = {
         state: ok ? (result.state === 'truncated' ? 'capped' : 'done') : result.state === 'cancelled' ? 'stopped' : 'failed',
         text: ok ? result.text : result.rawText,

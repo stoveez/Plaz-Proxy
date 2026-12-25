@@ -717,13 +717,38 @@
   .fp-lib-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--lg-text-2); }
   .fp-new { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; font-size: 12.5px; color: #ffffff; }
   .fp-new small { color: var(--lg-text-2); margin-left: 6px; }
-  .fp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px 18px 0; }
+  .fp-stage { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 36px; align-items: center; padding: 26px 30px; }
+  .fp-print { margin: 0; text-align: center; }
+  .fp-print canvas { display: block; width: 290px; height: 348px; max-width: 100%; margin: 0 auto; }
+  .fp-print figcaption { min-height: 34px; margin-top: 8px; font-size: 12px; line-height: 1.4; color: var(--lg-text-2); font-variant-numeric: tabular-nums; }
+  .fp-side { min-width: 0; align-self: center; }
+  .fp-title { margin: 0; font-family: var(--font-display); font-size: 27px; font-weight: 600; line-height: 1.16; letter-spacing: -0.01em; color: #ffffff; overflow-wrap: anywhere; text-wrap: balance; }
+  .fp-title.ok { color: #7ff09c; } .fp-title.bad { color: #ff9f8f; } .fp-title.warn { color: #ffd17a; }
+  .fp-verdict .fp-title { font-size: 38px; }
+  .fp-from { margin: 0 0 6px; font-size: 13.5px; color: var(--lg-text-2); overflow-wrap: anywhere; }
+  .fp-lead { margin: 8px 0 0; max-width: 62ch; font-size: 14px; line-height: 1.55; color: var(--lg-text-2); }
+  .fp-facts { display: flex; flex-wrap: wrap; gap: 12px 38px; margin: 20px 0 0; }
+  .fp-facts dd { margin: 0; font-family: var(--font-display); font-size: 32px; font-weight: 600; line-height: 1.1; color: #ffffff; font-variant-numeric: tabular-nums; }
+  .fp-facts dt { margin-top: 3px; font-size: 12.5px; color: var(--lg-text-2); overflow-wrap: anywhere; }
+  .fp-facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  .fp-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 20px; }
+  .fp-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
   .fp-modes label { position: relative; padding: 11px 14px; border: 1px solid rgba(255, 255, 255, 0.17); border-radius: 13px; background: rgba(8, 9, 12, 0.32); cursor: pointer; }
   .fp-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .fp-modes label:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 78%, white); background: color-mix(in srgb, var(--accent) 24%, rgba(8, 9, 12, 0.4)); }
   .fp-modes label:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
   .fp-modes b, .fp-options b { display: block; font-size: 13.5px; font-weight: 600; color: #ffffff; }
   .fp-modes small, .fp-options small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--lg-text-2); }
+  .fp-side .try-setup { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-top: 14px; padding: 0; border: 0; }
+  .fp-side .fp-more { padding: 12px 0 0; border: 0; }
+  .fp-side .try-note { padding: 12px 0 0; max-width: 62ch; }
+  .fp-lanes { display: grid; gap: 13px; margin: 20px 0 0; padding: 0; list-style: none; }
+  .fp-lanes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-size: 13px; color: var(--lg-text-2); }
+  .fp-lanes b { font-weight: 600; color: #ffffff; }
+  .fp-lanes .limit-bar { grid-column: 1 / -1; margin: 0; }
+  .fp-lanes .limit-bar i { transform-origin: 0 50%; width: 100%; transition: transform 0.45s linear; }
+  .fp-lanes .fp-error { grid-column: 1 / -1; }
+  .fp-lanes .mini-btn { justify-self: start; }
   .fp-more { padding: 10px 18px; border-bottom: 1px solid var(--lg-line); font-size: 13px; }
   .fp-more summary { width: fit-content; cursor: pointer; color: var(--accent-text); }
   .fp-more summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
@@ -743,27 +768,34 @@
   .fp-sample textarea:focus { outline: 2px solid var(--accent-text); outline-offset: 1px; }
   .fp-stream { min-height: 54px; max-height: 110px; overflow: hidden; font-family: var(--mono); font-size: 11.5px; line-height: 1.5; color: var(--lg-text-2); overflow-wrap: anywhere; }
   .fp-error { margin: 0; font-size: 12.5px; line-height: 1.45; color: #ffb3ae; overflow-wrap: anywhere; }
-  .fp-actions { display: flex; align-items: center; gap: 10px; padding: 12px 18px 16px; border-top: 1px solid var(--lg-line); }
-  .fp-actions .try-note { flex: 1; padding: 0; }
-  .fp-result { padding: 18px; }
-  .fp-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-  .fp-top > div:first-child { flex: 1 1 260px; min-width: 0; }
-  .fp-verdict { margin: 0; font-size: 13px; font-weight: 600; }
-  .fp-verdict.ok { color: #7ff09c; } .fp-verdict.bad { color: #ffb3ae; } .fp-verdict.warn { color: #ffd17a; }
-  .fp-name { margin: 3px 0 2px; font-family: var(--font-display); font-size: 28px; font-weight: 600; line-height: 1.15; color: #ffffff; overflow-wrap: anywhere; }
-  .fp-sub { margin: 0; font-size: 13px; line-height: 1.5; color: var(--lg-text-2); max-width: 74ch; }
-  .fp-score { text-align: right; }
-  .fp-score b { display: block; font-family: var(--font-display); font-size: 30px; font-weight: 600; color: #ffffff; font-variant-numeric: tabular-nums; }
-  .fp-score span { font-size: 12px; color: var(--lg-text-2); }
   .fp-palette { display: grid; grid-template-columns: repeat(12, 1fr); width: 84px; height: 84px; border-radius: 9px; overflow: hidden; flex: none; }
-  .fp-warn { margin: 14px 0 0; padding: 11px 14px; border: 1px solid rgba(255, 149, 0, 0.42); border-radius: 12px; background: rgba(255, 149, 0, 0.12); font-size: 13px; line-height: 1.5; color: #ffffff; }
-  .fp-warn .mini-btn { margin-top: 8px; }
-  .fp-rank { margin: 16px 0 0; padding: 0; list-style: none; }
-  .fp-rank li { display: grid; grid-template-columns: 26px minmax(120px, 1.4fr) minmax(70px, 0.7fr) minmax(80px, 1.6fr) 64px; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--lg-line); font-size: 13px; color: var(--lg-text-2); }
-  .fp-rank b { font-weight: 600; color: #ffffff; overflow-wrap: anywhere; }
-  .fp-rank span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: #ffffff; }
+  .fp-sub { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--lg-text-2); max-width: 78ch; }
+  .fp-rank { margin: 0; padding: 4px 18px 6px; list-style: none; }
+  .fp-rank li { display: grid; grid-template-columns: 34px minmax(130px, 1.3fr) minmax(90px, 2fr) 66px; align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--lg-line); font-size: 13.5px; color: var(--lg-text-2); }
+  .fp-rank li:first-child { border-top: 0; }
+  .fp-rank canvas { display: block; width: 34px; height: 41px; }
+  .fp-rank b { display: block; font-weight: 600; color: #ffffff; overflow-wrap: anywhere; }
+  .fp-rank small { font-size: 12px; }
+  .fp-rank span:last-child { text-align: right; font-size: 14.5px; font-variant-numeric: tabular-nums; color: #ffffff; }
   .fp-rank .limit-bar { margin: 0; }
-  .fp-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .fp-rank .asked:not(:first-child) .limit-bar i { background: #ffd17a; }
+  .fp-notes { padding: 0 18px 16px; }
+  .fp-past { padding: 2px 18px 14px; }
+  .fp-group { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(0, 2fr); gap: 8px 22px; align-items: center; padding: 14px 0; border-top: 1px solid var(--lg-line); }
+  .fp-group:first-child { border-top: 0; }
+  .fp-group b { display: block; font-size: 14px; font-weight: 600; color: #ffffff; overflow-wrap: anywhere; }
+  .fp-group p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--lg-text-2); }
+  .fp-strip { display: flex; gap: 6px; padding: 3px; overflow-x: auto; }
+  .fp-strip button { flex: none; width: 82px; padding: 8px 4px 7px; border: 1px solid transparent; border-radius: 13px; background: none; color: var(--lg-text-2); font: inherit; font-size: 11.5px; line-height: 1.35; text-align: center; cursor: pointer; }
+  .fp-strip button:hover { background: rgba(255, 255, 255, 0.08); }
+  .fp-strip button[aria-current="true"] { border-color: rgba(255, 255, 255, 0.34); background: rgba(255, 255, 255, 0.1); }
+  .fp-strip button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+  .fp-strip canvas { display: block; width: 50px; height: 60px; margin: 0 auto 5px; }
+  .fp-strip strong { display: block; font-size: 12px; font-weight: 600; }
+  .fp-strip .ok { color: #7ff09c; } .fp-strip .bad { color: #ff9f8f; } .fp-strip .warn { color: #ffd17a; } .fp-strip .none { color: #ffffff; }
+  .fp-answers > summary { padding: 14px 18px; font-family: var(--font-display); font-size: 15.5px; font-weight: 600; color: #ffffff; cursor: pointer; }
+  .fp-answers > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -3px; border-radius: 14px; }
+  .fp-lib.busy { order: -1; }
   .fp-probe { padding: 14px 18px; font-size: 13px; line-height: 1.55; color: var(--lg-text-2); }
   .fp-probe b { color: #ffffff; }
   .fp-probe p { margin: 3px 0 0; }
@@ -778,8 +810,9 @@
   .fp-refs { display: grid; gap: 8px; margin-top: 8px; }
   .fp-refs pre { margin: 4px 0 0; max-height: 120px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--lg-text-2); }
   .score-note a { color: var(--accent-text); }
-  @media (max-width: 900px) { .fp-samples { grid-template-columns: 1fr; } .fp-rank li { grid-template-columns: 22px minmax(0, 1fr) 60px; } .fp-rank .fam, .fp-rank .limit-bar { display: none; } }
-  @media (max-width: 560px) { .fp-modes { grid-template-columns: 1fr; } .fp-actions { flex-wrap: wrap; } .fp-actions .try-note { flex-basis: 100%; } .fp-score { text-align: left; } }
+  @media (max-width: 1080px) { .fp-stage { grid-template-columns: 210px minmax(0, 1fr); gap: 24px; padding: 22px 20px; } .fp-print canvas { width: 210px; height: 252px; } .fp-verdict .fp-title { font-size: 31px; } }
+  @media (max-width: 900px) { .fp-samples { grid-template-columns: 1fr; } .fp-group { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .fp-stage { grid-template-columns: 1fr; } .fp-modes { grid-template-columns: 1fr; } .fp-rank li { grid-template-columns: 34px minmax(0, 1fr) 60px; } .fp-rank .limit-bar { display: none; } }
   .names-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .names-tools .field { flex: 1 1 180px; }
   .names-list { margin: 0; padding: 0; list-style: none; max-height: min(46vh, 420px); overflow: auto; }
@@ -1411,7 +1444,7 @@
   <aside class="rail">
     <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
           <path d="M4 12h4.5l2.5-5 3 10 2.5-5H20" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.1.7</span></p></div></div>
+        </svg></div><div class="brand-text"><div class="brand-title-row"><h1>Plaz Proxy</h1></div><p>Version <span class="brand-ver">3.2.0</span></p></div></div>
     <nav class="nav" aria-label="Main"><span class="nav-drop" id="navDrop" aria-hidden="true"></span>
       <button class="nav-item" type="button" data-page="home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg><span>Home</span><span class="nav-count" id="nav-home"></span></button>
       <button class="nav-item" type="button" data-page="providers" title="Providers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14M5 12h14M5 16.5h14M8 7.5v0M16 12v0M10 16.5v0"/></svg><span>Providers</span><span class="nav-count" id="nav-providers"></span></button>
@@ -1663,36 +1696,47 @@
   </section>    </div>
   </section>
   <section class="page" id="page-fingerprint" data-title="Fingerprint" hidden>
-    <header class="page-head"><div><h2 tabindex="-1">Fingerprint</h2><p>Finds out which model is really answering. Every model has habits when it picks “random” numbers, and those give it away even if the name is fake.</p></div><div class="page-actions"><div class="tabs" id="fpViews" role="group" aria-label="View"><button class="tab active" type="button" data-view="check">Check</button><button class="tab" type="button" data-view="library">Library</button></div></div></header>
+    <header class="page-head"><div><h2 tabindex="-1">Fingerprint</h2><p>Every model has habits when it picks “random” numbers. They give it away, even if the provider lies about the name.</p></div><div class="page-actions"><div class="tabs" id="fpViews" role="group" aria-label="View"><button class="tab active" type="button" data-view="check">Check</button><button class="tab" type="button" data-view="library">Library</button></div></div></header>
     <div class="stack">
-      <section class="panel fp-lib"><div class="fp-lib-line"><span id="fpStatus" role="status">Getting ready…</span><button class="mini-btn" id="fpRefresh" type="button">Check for new models</button></div><div class="limit-bar" id="fpBar" hidden><i></i></div><div class="fp-new" id="fpNew" hidden></div></section>
       <div id="fpCheck" class="stack">
-        <section class="panel try">
-          <div class="fp-modes" role="radiogroup" aria-label="How to check"><label><input type="radio" name="fpMode" value="paste" checked><span><b>Paste answers</b><small>Works with any app or chat website, like Codex, OpenCode or ChatGPT</small></span></label><label><input type="radio" name="fpMode" value="auto"><span><b>Automatic</b><small>Plaz asks your provider. Doesn’t work with providers that only answer Codex or OpenCode</small></span></label></div>
-          <div class="try-setup fp-auto" id="fpSetup">
-            <label class="field fp-auto"><span class="field-label">Provider</span><select class="guard-select" id="fpProvider"></select></label>
-            <label class="field"><span class="field-label">Model</span><input id="fpModel" type="text" list="fpModels" placeholder="Type or pick a model" autocomplete="off" spellcheck="false"><datalist id="fpModels"></datalist></label>
-            <label class="field fp-auto"><span class="field-label">Thinking</span><input id="fpEffort" type="text" list="fpEfforts" placeholder="Model’s default" autocomplete="off" spellcheck="false"><datalist id="fpEfforts"><option value="none"></option><option value="low"></option><option value="medium"></option><option value="high"></option><option value="xhigh"></option><option value="max"></option></datalist></label>
-            <label class="field fp-auto"><span class="field-label">Ask it like</span><select class="guard-select" id="fpApi"><option value="">Whatever works</option><option value="chat">Chat Completions</option><option value="responses">Responses</option><option value="messages">Messages (Claude)</option></select></label>
-          </div>
+        <section class="panel fp-stage" aria-label="Fingerprint check">
+          <figure class="fp-print"><canvas id="fpPrint" role="img" aria-label="Fingerprint"></canvas><figcaption id="fpCaption"></figcaption></figure>
+          <div class="fp-side" id="fpSetupView">
+            <h3 class="fp-title">Which model do you want to check?</h3>
+            <div class="fp-modes" role="radiogroup" aria-label="How to check"><label><input type="radio" name="fpMode" value="paste" checked><span><b>Paste answers</b><small>Works with every app and chat website, like Codex, OpenCode or ChatGPT</small></span></label><label><input type="radio" name="fpMode" value="auto"><span><b>Automatic</b><small>Plaz asks your provider. Not for providers that only answer Codex or OpenCode</small></span></label></div>
+            <div class="try-setup" id="fpSetup">
+              <label class="field"><span class="field-label">Provider</span><select class="guard-select" id="fpProvider"></select></label>
+              <label class="field"><span class="field-label" id="fpModelLabel">Model</span><input id="fpModel" type="text" list="fpModels" autocomplete="off" spellcheck="false"><datalist id="fpModels"></datalist></label>
+              <label class="field fp-auto"><span class="field-label">Thinking</span><input id="fpEffort" type="text" list="fpEfforts" placeholder="Model’s default" autocomplete="off" spellcheck="false"><datalist id="fpEfforts"><option value="none"></option><option value="low"></option><option value="medium"></option><option value="high"></option><option value="xhigh"></option><option value="max"></option></datalist></label>
+            </div>
           <details class="fp-more fp-auto"><summary>More options</summary><div class="fp-options">
+            <label class="field"><span class="field-label">Ask it like</span><select class="guard-select" id="fpApi"><option value="">Whatever works</option><option value="chat">Chat Completions</option><option value="responses">Responses</option><option value="messages">Messages (Claude)</option></select></label>
+            <label class="field"><span class="field-label">Service tier</span><select class="guard-select" id="fpTier"><option value="default">Default</option><option value="flex">Flex</option><option value="fast">Fast</option><option value="ultrafast">Ultrafast</option></select></label>
             <label><input type="checkbox" id="fpVerify" checked><span><b>Show the result by itself</b><small>As soon as all three answers are in</small></span></label>
             <label><input type="checkbox" id="fpParallel" checked><span><b>Ask all three at once</b><small>Turn off if your provider limits you</small></span></label>
             <label><input type="checkbox" id="fpStream" checked><span><b>Show answers as they come in</b><small>Turn off to wait for each full answer</small></span></label>
             <label><input type="checkbox" id="fpRelaxed" checked><span><b>Stop when there are enough numbers</b><small>Saves tokens. Off waits for the model to finish</small></span></label>
             <label><input type="checkbox" id="fpProbe"><span><b>Tokenizer check</b><small>About 12 more tiny requests, 22 at most. Extra information, it never changes the result</small></span></label>
             <label><input type="checkbox" id="fpImage"><span><b>Send the questions as pictures</b><small>Harder for a provider to spot. The model must accept images, and results can be a little off</small></span></label>
-            <label class="field"><span class="field-label">Service tier</span><select class="guard-select" id="fpTier"><option value="default">Default</option><option value="flex">Flex</option><option value="fast">Fast</option><option value="ultrafast">Ultrafast</option></select></label>
-          </div></details>
-          <div class="fp-samples" id="fpSamples"></div>
-          <div class="fp-actions"><p class="try-note" id="fpNote" role="status"></p><button class="btn" id="fpFresh" type="button">New questions</button><button class="btn btn-accent" id="fpGo" type="button">Start check</button></div>
+          </div></details>            <p class="try-note" id="fpNote" role="status"></p>
+            <div class="fp-buttons"><button class="btn btn-accent" id="fpGo" type="button">Start check</button><button class="btn" id="fpFresh" type="button">New questions</button></div>
+          </div>
+          <div class="fp-side" id="fpLive" hidden>
+            <p class="fp-from" id="fpLiveFrom"></p><h3 class="fp-title" id="fpLiveTitle" role="status"></h3>
+            <ol class="fp-lanes" id="fpLanes"></ol>
+            <div class="fp-buttons"><button class="btn btn-accent" id="fpLiveGo" type="button">Stop</button><button class="btn" id="fpLivePaste" type="button" hidden>Paste answers instead</button><button class="btn" id="fpLiveBack" type="button">Back</button></div>
+          </div>
+          <div class="fp-side fp-verdict" id="fpVerdict" aria-live="polite" hidden></div>
         </section>
-        <section class="panel fp-result" id="fpResult" hidden aria-live="polite"></section>
+        <section class="panel" id="fpMatches" hidden><header class="panel-head"><div><h3 class="panel-title">Closest matches</h3><p class="panel-sub">Similar models have similar colors.</p></div><button class="mini-btn" id="fpAll" type="button"></button></header><ol class="fp-rank" id="fpRank"></ol><div class="fp-notes" id="fpNotes"></div></section>
         <section class="panel fp-probe" id="fpProbeBox" hidden></section>
+        <details class="panel fp-answers" id="fpAnswers" open><summary>Questions and answers</summary><div class="fp-samples" id="fpSamples"></div></details>
+        <section class="panel" id="fpPastBox" hidden><header class="panel-head"><div><h3 class="panel-title">Earlier checks</h3><p class="panel-sub">Some providers only swap the model now and then, so check more than once.</p></div><button class="mini-btn" id="fpForget" type="button">Clear list</button></header><div class="fp-past" id="fpPast"></div></section>
       </div>
       <section class="panel" id="fpLibrary" hidden><header class="panel-head"><h3 class="panel-title" id="fpLibTitle">Library</h3></header>
         <div class="req-tools"><label class="field"><span class="sr-only">Search models</span><input id="fpSearch" type="text" placeholder="Search models" autocomplete="off" spellcheck="false"></label><select id="fpFamily" class="guard-select" aria-label="Family"><option value="">All families</option></select><select id="fpLevel" class="guard-select" aria-label="Thinking level"><option value="">All thinking levels</option></select><select id="fpSort" class="guard-select" aria-label="Sort by"><option value="updated">Newest first</option><option value="samples">Most answers first</option><option value="name">By name</option></select></div>
         <div class="usage-wrap fp-table"><table class="usage-table"><thead><tr><th scope="col">Model</th><th scope="col">Family</th><th scope="col">Thinking levels</th><th scope="col" class="num">Answers</th><th scope="col" class="num">Numbers</th><th scope="col">Updated</th></tr></thead><tbody id="fpRows"></tbody></table></div></section>
+      <section class="panel fp-lib" id="fpLib"><div class="fp-lib-line"><span id="fpStatus" role="status">Getting ready…</span><button class="mini-btn" id="fpRefresh" type="button">Check for new models</button></div><div class="limit-bar" id="fpBar" hidden><i></i></div><div class="fp-new" id="fpNew" hidden></div></section>
       <p class="score-note">The check, its library and updates come from <a href="https://lm.ikale.io/" target="_blank" rel="noopener">Dubias (lm.ikale.io)</a>, an open source project. Plaz downloads the same library the site uses. Your keys and answers are not sent there.</p>
     </div>
   </section>
@@ -4438,28 +4482,28 @@
   });
 
   // ---------- fingerprint ----------
-  const fp = { info: null, questions: null, samples: [], loading: false, timer: 0, runId: '', result: null, models: null, open: '', refs: {}, resultModel: '', counting: 0 };
+  const fp = { info: null, questions: null, samples: [], loading: false, timer: 0, runId: '', result: null, models: null, open: '', refs: {}, resultModel: '', resultFrom: '', counting: 0, past: [], pastId: '', guess: '', setup: false };
   const FP_API = { openai: 'Chat Completions', responses: 'Responses', anthropic: 'Messages' };
   const fpMode = () => document.querySelector('input[name="fpMode"]:checked').value;
   const fpProviderMode = () => providerModes(state.data || { proxy: {} }).find((m) => ($('fpProvider').value ? m.name === $('fpProvider').value : m.active)) || null;
   const fpAsk = (op, args) => apiJson('/api/fingerprint', 'POST', Object.assign({ op }, args || {}), 60000);
   const fpBusy = () => !!(fp.info && fp.info.run && !fp.info.run.done && fp.info.run.id === fp.runId);
   const fpSampling = () => fp.samples.some((x) => ['pending', 'requesting', 'streaming'].includes(x.state));
-  const emptySample = () => ({ state: 'idle', text: '', count: 0, minimum: 0, error: '' });
+  const emptySample = () => ({ state: 'idle', text: '', count: 0, minimum: 0, error: '', picks: [] });
   const dayText = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
   const daysAgo = (at) => { const n = Math.floor((Date.now() - at) / 86400000); return n < 1 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
   function renderFpProviders(d) {
     const modes = providerModes(d);
     const active = modes.find((m) => m.active);
-    if (unchanged('fpProviders', [modes.map((m) => m.name), active && active.name])) return;
+    if (unchanged('fpProviders', [modes.map((m) => m.name), active && active.name, fpMode()])) return;
     const kept = $('fpProvider').value;
-    $('fpProvider').replaceChildren(...[['', active ? 'Active (' + active.name + ')' : 'No provider yet'], ...modes.map((m) => [m.name, m.name])].map(([value, label]) => Object.assign(el('option', '', label), { value })));
+    $('fpProvider').replaceChildren(...[['', fpMode() === 'paste' ? 'None of mine' : active ? 'Active (' + active.name + ')' : 'No provider yet'], ...modes.map((m) => [m.name, m.name])].map(([value, label]) => Object.assign(el('option', '', label), { value })));
     $('fpProvider').value = modes.some((m) => m.name === kept) ? kept : '';
     loadFpModels();
   }
   async function loadFpModels() {
     const mode = fpProviderMode();
-    if (!mode || page !== 'fingerprint' || fpMode() !== 'auto') return;
+    if (!mode || page !== 'fingerprint') return;
     const id = mode.name + '|' + mode.baseUrl;
     if (!play.models.has(id)) {
       const t = await apiJson('/api/providers/test', 'POST', { name: mode.name, baseUrl: mode.baseUrl, listOnly: true }).catch(() => null);
@@ -4468,7 +4512,8 @@
     if (fpProviderMode() !== mode && (fpProviderMode() || {}).name !== mode.name) return;
     const { list, suggested } = play.models.get(id);
     $('fpModels').replaceChildren(...list.map((m) => Object.assign(el('option'), { value: m })));
-    if (!$('fpModel').value.trim() || (list.length && !list.includes($('fpModel').value.trim()))) $('fpModel').value = suggested || $('fpModel').value;
+    if (fpMode() !== 'auto') return;
+    if (!$('fpModel').value.trim() || (list.length && !list.includes($('fpModel').value.trim()))) $('fpModel').value = fp.guess = suggested || $('fpModel').value;
   }
   async function openFingerprint() {
     loadFpModels();
@@ -4477,6 +4522,7 @@
     try {
       fp.info = await fpAsk('open');
       if (!fp.questions) await newQuestions();
+      fp.past = (await fpAsk('past')).result;
       renderFpStatus();
     } catch (e) {
       $('fpStatus').textContent = failText(e);
@@ -4489,6 +4535,7 @@
     fp.questions = (await fpAsk('prompts')).result;
     fp.samples = fp.questions.map(emptySample);
     fp.result = null;
+    fp.pastId = '';
     fp.runId = '';
   }
   function pollFp() {
@@ -4500,11 +4547,17 @@
         const before = fp.info && fp.info.phase;
         fp.info = await apiJson('/api/fingerprint', 'GET');
         if (before === 'updating' && fp.info.phase === 'ready') fp.models = null;
+        if (await needFpModels()) renderFp();
         readFpRun();
         renderFpStatus();
       } catch {}
       pollFp();
     }, working ? 450 : 15000);
+  }
+  async function needFpModels() {
+    if ((fp.models && fp.models.length) || !fp.info || !fp.info.builtAt || fp.info.phase !== 'ready') return false;
+    fp.models = (await fpAsk('models')).result;
+    return true;
   }
   function readFpRun() {
     const run = fp.info && fp.info.run;
@@ -4513,7 +4566,7 @@
     for (const [i, x] of Object.entries(run.samples)) {
       const mine = fp.samples[i];
       if (!mine || !['pending', 'requesting', 'streaming'].includes(mine.state)) continue;
-      fp.samples[i] = Object.assign({}, x, { error: x.error && run.appOnly ? 'This provider only answers real coding apps. Choose “Paste answers” above and use Codex or OpenCode.' : x.error, minimum: mine.minimum });
+      fp.samples[i] = Object.assign({}, x, { error: x.error && run.appOnly ? 'This provider only answers real coding apps. Paste answers from Codex or OpenCode instead.' : x.error, minimum: mine.minimum });
     }
     renderFp();
     if (was && !fpSampling() && $('fpVerify').checked && fp.samples.every((x) => ['done', 'capped', 'filled'].includes(x.state))) compareFp();
@@ -4528,6 +4581,7 @@
       : i.phase === 'updating' ? 'Getting the newest models…'
       : i.phase === 'failed' ? 'The library could not be loaded. ' + i.error
       : i.models + ' models in the library, last updated ' + dayText(i.builtAt) + '. ' + (i.error || (i.checkedAt ? 'Checked ' + fmtAgo(Date.now() - i.checkedAt) + '.' : ''));
+    $('fpLib').classList.toggle('busy', i.phase === 'downloading' || i.phase === 'failed');
     $('fpRefresh').disabled = loading;
     $('fpRefresh').textContent = i.phase === 'failed' ? 'Try again' : 'Check for new models';
     $('fpBar').hidden = !(i.phase === 'downloading' && i.total);
@@ -4545,6 +4599,7 @@
     }
     if (!$('fpLibrary').hidden) loadFpLibrary();
   }
+  const FP_FULL = ['done', 'capped', 'filled'];
   const FP_STATES = { idle: ['', ''], filled: ['ok', 'Filled in'], short: ['warn', 'Too few numbers'], pending: ['err', 'Waiting'], requesting: ['err', 'Asking'], streaming: ['err', 'Answering'], done: ['ok', 'Done'], capped: ['ok', 'Done'], failed: ['bad', 'Failed'], stopped: ['err', 'Stopped'] };
   function renderFp() {
     const auto = fpMode() === 'auto';
@@ -4552,16 +4607,37 @@
     for (const node of document.querySelectorAll('#fpCheck .fp-auto')) node.hidden = !auto;
     if (!fp.questions) return;
     fp.questions.forEach((q, i) => renderFpSample(q, i, auto));
-    const ready = fp.samples.filter((x) => ['done', 'capped', 'filled'].includes(x.state)).length;
-    for (const input of document.querySelectorAll('#fpSetup input, #fpSetup select, .fp-options input, .fp-options select, input[name="fpMode"]')) input.disabled = sampling;
+    const ready = fp.samples.filter((x) => FP_FULL.includes(x.state)).length;
+    const asked = auto && fp.samples.some((x) => x.state !== 'idle');
+    const view = fp.result ? 'verdict' : asked && !fp.setup ? 'live' : 'setup';
+    $('fpSetupView').hidden = view !== 'setup';
+    $('fpLive').hidden = view !== 'live';
+    $('fpVerdict').hidden = view !== 'verdict';
+    if (fp.view !== view) {
+      const from = fp.view;
+      fp.view = view;
+      if (from && !still()) for (const [n, node] of [...$({ setup: 'fpSetupView', live: 'fpLive', verdict: 'fpVerdict' }[view]).children].entries()) node.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: n * 45, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' });
+    }
+    const shut = view === 'verdict' || auto ? 'closed' : 'open';
+    if ($('fpAnswers').dataset.auto !== shut) {
+      $('fpAnswers').dataset.auto = shut;
+      $('fpAnswers').open = shut === 'open';
+    }
+    $('fpAnswers').hidden = !!fp.pastId || (auto && view === 'setup');
+    $('fpModelLabel').textContent = auto ? 'Model' : 'Which model it should be';
+    $('fpModel').placeholder = auto ? 'Type or pick a model' : 'Optional, like gpt-6.3-astra';
     const go = $('fpGo');
-    go.disabled = !sampling && (!auto || ready === 3) && !ready;
-    go.dataset.act = sampling ? 'stop' : auto && ready < 3 ? 'start' : 'compare';
-    go.textContent = sampling ? 'Stop' : go.dataset.act === 'start' ? (ready ? 'Ask the rest' : 'Start check') : ready === 3 ? 'Show result' : 'Show result with ' + ready + ' of 3';
+    go.disabled = !auto && !ready;
+    go.dataset.act = auto && ready < 3 ? 'start' : 'compare';
+    go.textContent = auto ? 'Start check' : ready === 3 || !ready ? 'Show result' : 'Show result with ' + ready + ' of 3';
+    $('fpFresh').hidden = auto;
     $('fpFresh').textContent = fp.samples.some((x) => x.text) ? 'Start over' : 'New questions';
-    $('fpFresh').disabled = sampling;
-    $('fpNote').textContent = auto ? 'Sends three short requests of about 300 numbers each. Your provider charges for them.' : 'Send each question in its own new chat, then paste the whole answer. One is enough to rank, three are needed for a confidence.';
-    renderFpResult();
+    $('fpNote').textContent = auto ? 'Sends three short requests of about 300 numbers each. Your provider charges for them.' : 'Send each question below in its own new chat, then paste the whole answer. One answer is enough for a first guess, three are needed to be sure.';
+    if (view === 'live') renderFpLive(ready, sampling);
+    renderFpVerdict();
+    renderFpMatches();
+    renderFpPast();
+    renderFpPrint(view);
     renderFpProbe();
   }
   function renderFpSample(q, i, auto) {
@@ -4589,7 +4665,7 @@
       area.placeholder = 'Paste the full answer here';
       area.setAttribute('aria-label', 'Answer to question ' + (i + 1));
       area.spellcheck = false;
-      area.addEventListener('input', () => editFpSample(i, area.value));
+      area.addEventListener('input', (e) => editFpSample(i, area.value, e.inputType === 'insertFromPaste'));
       const live = el('div', 'fp-stream');
       const error = el('p', 'fp-error');
       const foot = el('div', 'fp-row');
@@ -4627,10 +4703,11 @@
     again.textContent = running ? 'Stop' : 'Ask again';
     again.disabled = !running && fpSampling();
   }
-  async function editFpSample(i, text) {
+  async function editFpSample(i, text, pasted) {
     const turn = ++fp.counting;
-    Object.assign(fp.samples[i], { text, state: text.trim() ? fp.samples[i].state : 'idle', error: '', count: text.trim() ? fp.samples[i].count : 0, ms: null, tps: null });
-    if (fp.result) fp.result = null;
+    Object.assign(fp.samples[i], { text, state: text.trim() ? fp.samples[i].state : 'idle', error: '', count: text.trim() ? fp.samples[i].count : 0, picks: text.trim() ? fp.samples[i].picks : [], ms: null, tps: null });
+    fp.result = null;
+    fp.pastId = '';
     renderFp();
     if (!text.trim()) return;
     await new Promise((next) => setTimeout(next, 180));
@@ -4643,6 +4720,7 @@
         Object.assign(x, c, { state: c.count >= c.minimum ? 'filled' : 'short' });
       });
       renderFp();
+      if (pasted && fp.samples.every((x) => x.state === 'filled')) compareFp();
     } catch {}
   }
   async function startFp(indexes) {
@@ -4656,6 +4734,8 @@
     const before = fp.samples.slice();
     for (const i of wanted) fp.samples[i] = Object.assign(emptySample(), { state: 'pending' });
     fp.result = null;
+    fp.pastId = '';
+    fp.setup = false;
     renderFp();
     try {
       const j = await fpAsk('start', { name: $('fpProvider').value, model, api: $('fpApi').value, effort: $('fpEffort').value.trim(), tier: $('fpTier').value, stream: $('fpStream').checked, parallel: $('fpParallel').checked, relaxed: $('fpRelaxed').checked, image: $('fpImage').checked, probe: $('fpProbe').checked && !indexes, samples: wanted.map((i) => Object.assign({ index: i }, fp.questions[i])) });
@@ -4664,98 +4744,327 @@
       readFpRun();
     } catch (e) {
       fp.samples = before;
+      fp.setup = true;
       showToast(failText(e), true);
     }
     renderFp();
     pollFp();
   }
   async function compareFp() {
-    const go = $('fpGo');
-    go.disabled = true;
-    go.textContent = 'Comparing…';
+    const auto = fpMode() === 'auto';
+    const mode = fpProviderMode();
+    const model = $('fpModel').value.trim();
+    const provider = auto || $('fpProvider').value ? (mode || {}).name || '' : '';
+    for (const id of ['fpGo', 'fpLiveGo']) Object.assign($(id), { disabled: true, textContent: 'Comparing…' });
     try {
-      const j = await fpAsk('analyze', { outputs: fp.samples.map((x, i) => ({ text: ['done', 'capped', 'filled'].includes(x.state) ? x.text : '', expected_count: fp.questions[i].expected_count })) });
+      await needFpModels();
+      const known = model && (fp.models || []).find((m) => fpSame(model, m));
+      const j = await fpAsk('analyze', { outputs: fp.samples.map((x, i) => ({ text: FP_FULL.includes(x.state) ? x.text : '', expected_count: fp.questions[i].expected_count })), about: { provider, model, auto, asked: known ? known.id : '' } });
       fp.result = j.result;
       fp.info = j;
-      fp.resultModel = fpMode() === 'auto' ? $('fpModel').value.trim() : '';
+      fp.resultModel = model;
+      fp.resultFrom = provider;
+      fp.resultAt = Date.now();
+      fp.pastId = '';
       fp.all = false;
-      if (!fp.models) fp.models = (await fpAsk('models')).result;
+      fp.past = (await fpAsk('past')).result;
     } catch (e) {
       showToast(failText(e), true, 7000);
     }
     renderFp();
-    if (fp.result) $('fpResult').scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' });
+    if (fp.result) $('fpVerdict').closest('.panel').scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' });
   }
   const plainModel = (id) => String(id || '').toLowerCase().split('/').at(-1).replace(/[-_](\d{4}-?\d{2}-?\d{2}|latest|preview)$/, '').replace(/[^a-z0-9]+/g, '-');
   const fpNames = (m) => [m.id, ...String(m.name).split('/').map((part, i, all) => (i && /^\d/.test(part) ? all[0].replace(/[-\s]?\d.*$/, '') + '-' + part : part))].map(plainModel);
   const fpSame = (asked, m) => fpNames(m).includes(plainModel(asked));
-  function renderFpResult() {
-    const box = $('fpResult');
-    const r = fp.result;
-    box.hidden = !r;
-    if (!r) return void drawn.delete('fpResult');
-    if (unchanged('fpResult', [r, fp.all, fp.resultModel])) return;
-    const parts = [];
+  function fpJudge(r, asked) {
     const top = r.results[0];
-    const asked = fp.resultModel;
-    if (!top) {
-      parts.push(el('p', 'fp-verdict warn', 'No result'), el('p', 'fp-name', r.decision === 'not_model' ? 'This doesn’t look like a model’s own answer' : 'More numbers are needed'), el('p', 'fp-sub', r.decision === 'not_model' ? 'The numbers change in a way models don’t produce by themselves. That happens when they come from a program, or were sorted or shuffled. Use the model’s original answers.' : r.used + ' of 3 answers have enough numbers. Add at least one full answer.'));
-    } else {
-      const sure = top.p != null && top.p >= 0.75;
-      const known = !asked || !fp.models || fp.models.some((m) => fpSame(asked, m));
-      const same = !!asked && fpSame(asked, top);
-      const [kind, title] = !asked ? ['', 'Closest match'] : !known ? ['warn', asked + ' isn’t in the library, so it can’t be confirmed'] : !sure ? ['warn', 'Not sure enough to say'] : same ? ['ok', 'Matches the model you asked for'] : ['bad', 'This looks like a different model than ' + asked];
-      const head = el('div', 'fp-top');
-      const who = el('div');
-      who.append(el('p', 'fp-verdict ' + kind, title), el('p', 'fp-name', top.name), el('p', 'fp-sub', top.family));
-      head.append(who);
-      if (r.palette) {
-        const pal = el('div', 'fp-palette');
-        pal.setAttribute('role', 'img');
-        pal.setAttribute('aria-label', 'Colour pattern of these answers. Similar models have similar colours.');
-        pal.title = 'Similar models have similar colours.';
-        pal.append(...r.palette.map((c) => { const n = el('i'); n.style.background = c; return n; }));
-        head.append(pal);
-      }
-      const score = el('div', 'fp-score');
-      score.append(el('b', '', top.p == null ? '—' : fpPercent(top.p)), el('span', '', top.p == null ? 'needs 3 answers' : 'confidence'));
-      head.append(score);
-      parts.push(head);
-    }
-    if (r.abnormal.length) {
-      const warn = el('div', 'fp-warn', (r.abnormal.length === 1 ? 'Answer ' : 'Answers ') + listNames(r.abnormal.map((i) => String(i + 1))) + (r.abnormal.length === 1 ? ' has' : ' have') + ' unusual numbers, so this result isn’t reliable. The question causes this, so use a new one.');
-      const again = el('button', 'mini-btn', fpMode() === 'auto' ? 'New question and ask again' : 'New question');
-      again.type = 'button';
-      again.addEventListener('click', () => replaceFpQuestions(r.abnormal));
-      warn.append(el('br'), again);
-      parts.push(warn);
-    }
-    if (top && top.p != null && top.p < 0.75) parts.push(el('div', 'fp-warn', 'Low confidence. The model behind these answers could not be told apart reliably. Try again with new questions.'));
-    if (top && top.id === 'gpt-6-astra') parts.push(el('div', 'fp-warn', 'gpt-6-astra and gpt-6.1-sol share the same base, so this check can’t tell those two apart.'));
-    if (top) {
-      const list = el('ol', 'fp-rank');
-      for (const [i, m] of (fp.all ? r.results : r.results.slice(0, 8)).entries()) {
-        const li = el('li');
+    if (!top) return r.decision === 'not_model'
+      ? { kind: 'warn', short: 'Unusable', title: 'A model didn’t write this', text: 'The numbers change in a way models don’t produce. That happens when they come from a program, or were sorted or shuffled. Use the original answers.' }
+      : { kind: 'warn', short: 'Too short', title: 'More numbers are needed', text: 'Only ' + r.used + ' of 3 answers have enough numbers.' };
+    const known = !asked || !fp.models || !fp.models.length || fp.models.some((m) => fpSame(asked, m));
+    const own = asked ? r.results.find((m) => fpSame(asked, m)) : null;
+    const same = own === top;
+    const about = { top, own, same };
+    if (r.abnormal.length) return Object.assign(about, { kind: 'warn', short: 'Not sure', title: 'Not sure yet', text: 'The numbers in ' + (r.abnormal.length === 1 ? 'answer ' : 'answers ') + listNames(r.abnormal.map((i) => String(i + 1))) + ' are unusual. The question causes this, so ask a new one.' });
+    if (top.p == null) return Object.assign(about, { kind: 'warn', short: 'Not sure', title: asked ? 'Not sure yet' : 'Maybe ' + top.name, text: 'Only ' + r.used + ' of 3 answers could be used. The closest match is ' + top.name + ', but that isn’t enough to be sure.' });
+    if (top.p < 0.75) return Object.assign(about, { kind: 'warn', short: 'Not sure', title: 'Too close to call', text: 'The closest match is ' + top.name + ', but others are nearly as close. Check again with new questions.' });
+    if (!known) return Object.assign(about, { kind: 'warn', short: 'Unknown', title: 'Plaz doesn’t know ' + asked, text: 'It isn’t in the library, so it can’t be confirmed. The answers are closest to ' + top.name + '.' });
+    if (!asked) return Object.assign(about, { kind: '', short: top.name, title: 'This is ' + top.name, text: 'The number habits fit this model better than any other in the library.' });
+    if (same) return Object.assign(about, { kind: 'ok', short: 'Real', title: 'It’s really ' + asked, text: 'The number habits fit the model you asked for.' });
+    return Object.assign(about, { kind: 'bad', short: 'Different', title: 'This isn’t ' + asked, text: 'The answers fit ' + top.name + ' instead.' + (own ? '' : ' ' + asked + ' isn’t even close.') });
+  }
+  const fpWhen = (at) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const fpColors = (cells) => (cells && cells.length === 144 ? (n) => cells[Math.floor((n * 144) / 355)] : null);
+  function fpButton(label, run, cls) {
+    const b = el('button', cls || 'btn', label);
+    b.type = 'button';
+    b.addEventListener('click', () => run(b));
+    return b;
+  }
+  function renderFpLive(ready, sampling) {
+    const failed = !sampling && ready < 3;
+    const total = fp.questions.reduce((n, q) => n + q.expected_count, 0);
+    $('fpLiveFrom').textContent = [$('fpModel').value.trim(), (fpProviderMode() || {}).name].filter(Boolean).join(' from ');
+    $('fpLiveTitle').textContent = sampling ? 'Reading its numbers…' : failed ? (ready ? ready + ' of 3 answers arrived' : 'No answer to check') : 'All answers are in';
+    $('fpLiveTitle').title = total + ' numbers in all';
+    const go = $('fpLiveGo');
+    go.disabled = false;
+    go.dataset.act = sampling ? 'stop' : failed ? 'start' : 'compare';
+    go.className = 'btn' + (sampling ? '' : ' btn-accent');
+    go.textContent = sampling ? 'Stop' : failed ? (ready ? 'Ask the rest' : 'Try again') : 'Show result';
+    $('fpLiveBack').hidden = sampling;
+    fp.questions.forEach((q, i) => {
+      const x = fp.samples[i];
+      let li = $('fpLanes').children[i];
+      if (!li) {
+        li = el('li');
         const bar = el('div', 'limit-bar');
-        const fill = el('i');
-        fill.style.width = ((m.p || 0) * 100).toFixed(1) + '%';
-        bar.append(fill);
-        li.append(el('span', '', i + 1), el('b', '', m.name), el('span', 'fam', m.family), bar, el('span', '', m.p == null ? '—' : fpPercent(m.p)));
-        list.append(li);
+        bar.append(el('i'));
+        li.append(el('b', '', 'Question ' + (i + 1)), el('span'), bar, el('p', 'fp-error'));
+        $('fpLanes').append(li);
       }
-      parts.push(list);
-      parts.push(el('p', 'fp-sub', 'Strong evidence, not proof. The confidence only compares models in the library, so a model that isn’t in it still gets a closest match. Repeat the check before you accuse a provider of anything.'));
+      const [, span, bar, error] = li.children;
+      span.textContent = x.state === 'streaming' || FP_FULL.includes(x.state) ? x.count + ' of ' + q.expected_count + ' numbers' + (x.ms ? ', ' + (x.ms / 1000).toFixed(1) + ' s' : '') : (FP_STATES[x.state] || ['', ''])[1];
+      bar.firstChild.style.transform = 'scaleX(' + Math.min(1, x.count / q.expected_count).toFixed(3) + ')';
+      const again = i && x.error === fp.samples[i - 1].error && !!x.error;
+      error.hidden = !x.error || again || x.state === 'stopped';
+      error.textContent = x.error || '';
+    });
+    $('fpLivePaste').hidden = sampling || !(fp.info && fp.info.run && fp.info.run.id === fp.runId && fp.info.run.appOnly);
+  }
+  function renderFpVerdict() {
+    const box = $('fpVerdict');
+    const r = fp.result;
+    if (!r) return void drawn.delete('fpVerdict');
+    if (unchanged('fpVerdict', [r, fp.resultModel, fp.resultFrom, fp.pastId, !!(fp.models && fp.models.length)])) return;
+    const v = fpJudge(r, fp.resultModel);
+    const from = [fp.resultFrom, fp.pastId ? fpWhen(fp.resultAt) : ''].filter(Boolean).join(', ');
+    const parts = [el('p', 'fp-from', from), el('h3', 'fp-title ' + v.kind, v.title), el('p', 'fp-lead', v.text)];
+    parts[0].hidden = !from;
+    if (v.top && v.top.p != null) {
+      const facts = el('dl', 'fp-facts');
+      const fact = (value, label) => { const d = el('div'); d.append(el('dt', '', label), el('dd', '', value)); facts.append(d); };
+      if (v.own && !v.same) fact(fpPercent(v.own.p), 'fits ' + v.own.name);
+      fact(fpPercent(v.top.p), 'fits ' + v.top.name);
+      parts.push(facts);
     }
-    const foot = el('div', 'fp-foot');
-    const add = (label, run) => { const b = el('button', 'mini-btn', label); b.type = 'button'; b.addEventListener('click', run); foot.append(b); };
-    if (top) {
-      add(fp.all ? 'Show fewer' : 'Show all ' + r.results.length, () => { fp.all = !fp.all; renderFpResult(); });
-      add('Save as picture', saveFpImage);
-      add('Save as JSON', () => saveBlob(new Blob([JSON.stringify({ source: 'https://lm.ikale.io', created_at: new Date().toISOString(), asked_model: asked || undefined, library_built_at: r.builtAt, valid_answers: r.used, candidates: r.results.map((m) => ({ model: m.id, name: m.name, family: m.family, confidence: m.p })), tokenizer: fp.info.run && fp.info.run.id === fp.runId ? fp.info.run.probe || undefined : undefined }, null, 2)], { type: 'application/json' }), 'fingerprint.json'));
-      parts.push(foot);
-    }
+    const row = el('div', 'fp-buttons');
+    if (r.abnormal.length && !fp.pastId) row.append(fpButton(fpMode() === 'auto' ? 'Ask a new question' : 'New question', () => replaceFpQuestions(r.abnormal), 'btn btn-accent'));
+    else row.append(fpButton(fp.pastId ? 'New check' : 'Check again', fpAgain, 'btn btn-accent'));
+    if (v.top) row.append(fpButton('Copy picture', copyFpImage), fpButton('Save picture', saveFpImage));
+    if (!fp.pastId && fpMode() === 'auto') row.append(fpButton('Another model', () => $('fpLiveBack').click()));
+    parts.push(row);
     box.replaceChildren(...parts);
   }
+  async function fpAgain() {
+    const past = fp.pastId;
+    try {
+      await newQuestions();
+      fp.setup = false;
+      renderFp();
+      if (!past && fpMode() === 'auto') startFp();
+    } catch (e) {
+      showToast(failText(e), true);
+    }
+  }
+  function renderFpMatches() {
+    const r = fp.result;
+    $('fpMatches').hidden = !r || !r.results.length;
+    if ($('fpMatches').hidden) return void drawn.delete('fpMatches');
+    if (unchanged('fpMatches', [r, fp.all, fp.resultModel, !!(fp.models && fp.models.length)])) return;
+    const asked = fp.resultModel;
+    const shown = fp.all ? r.results.slice() : r.results.slice(0, 5);
+    const own = asked && r.results.find((m) => fpSame(asked, m));
+    if (own && !shown.includes(own)) shown.push(own);
+    $('fpRank').replaceChildren(...shown.map((m) => {
+      const mine = m === own;
+      const li = el('li', mine ? 'asked' : '');
+      const known = (fp.models || []).find((x) => x.id === m.id);
+      const name = el('div');
+      name.append(el('b', '', m.name), el('small', '', m.family + (mine ? ', the one you asked for' : '')));
+      const bar = el('div', 'limit-bar');
+      const fill = el('i');
+      fill.style.width = ((m.p || 0) * 100).toFixed(1) + '%';
+      bar.append(fill);
+      bar.style.visibility = m.p == null ? 'hidden' : '';
+      li.append(smallPrint(34, 41, null, known && known.palette), name, bar, el('span', '', m.p == null ? 'no. ' + (r.results.indexOf(m) + 1) : fpPercent(m.p)));
+      return li;
+    }));
+    $('fpAll').hidden = r.results.length <= 5;
+    $('fpAll').textContent = fp.all ? 'Show fewer' : 'Show all ' + r.results.length;
+    const notes = [];
+    if (r.results[0].id === 'gpt-6-astra') notes.push('gpt-6-astra and gpt-6.1-sol share the same base, so this check can’t tell those two apart.');
+    notes.push('Strong evidence, not proof. The check only compares models in the library, so a model that isn’t in it still gets a closest match. Repeat it before you accuse a provider.');
+    $('fpNotes').replaceChildren(el('p', 'fp-sub', notes.join(' ')), fpButton('Save as JSON', saveFpJson, 'mini-btn'));
+  }
+  function saveFpJson() {
+    const r = fp.result;
+    const probe = !fp.pastId && fp.info.run && fp.info.run.id === fp.runId ? fp.info.run.probe : null;
+    saveBlob(new Blob([JSON.stringify({ source: 'https://lm.ikale.io', created_at: new Date(fp.resultAt).toISOString(), provider: fp.resultFrom || undefined, asked_model: fp.resultModel || undefined, library_built_at: r.builtAt, valid_answers: r.used, candidates: r.results.map((m) => ({ model: m.id, name: m.name, family: m.family, confidence: m.p })), counts: r.counts, tokenizer: probe || undefined }, null, 2)], { type: 'application/json' }), 'fingerprint.json');
+  }
+  function renderFpPast() {
+    const list = fp.past || [];
+    $('fpPastBox').hidden = !list.length;
+    if (!list.length) return void drawn.delete('fpPast');
+    if (unchanged('fpPast', [list.map((c) => c.id + c.at), fp.pastId, fp.resultAt, !!(fp.models && fp.models.length)])) return;
+    const groups = new Map();
+    for (const c of list) {
+      const key = c.provider + '\n' + plainModel(c.model);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(c);
+    }
+    $('fpPast').replaceChildren(...[...groups.values()].map((checks) => {
+      const first = checks[0];
+      const seen = checks.map((c) => fpJudge(c, c.model));
+      const real = seen.filter((v) => v.kind === 'ok').length;
+      const other = seen.filter((v) => v.kind === 'bad');
+      const row = el('div', 'fp-group');
+      const text = el('div');
+      const total = checks.length === 1 ? '1 check' : checks.length + ' checks';
+      const says = !first.model ? total + '.'
+        : real === checks.length ? (real === 1 ? 'Real in the only check so far.' : 'Real in all ' + total + '.')
+        : [total + ': ' + [[real, 'real'], [other.length, 'different'], [checks.length - real - other.length, 'unclear']].filter((x) => x[0]).map((x) => x.join(' ')).join(', ') + '.', other.length ? 'It was ' + listNames([...new Set(other.map((v) => v.top.name))]) + ' instead.' : ''].filter(Boolean).join(' ');
+      text.append(el('b', '', first.model || 'Any model'), el('p', '', first.provider ? 'From ' + first.provider : 'Pasted answers'), el('p', '', says));
+      const strip = el('div', 'fp-strip');
+      checks.forEach((c, i) => {
+        const b = el('button');
+        b.type = 'button';
+        b.title = seen[i].title;
+        b.setAttribute('aria-current', String(fp.result ? (fp.pastId || fp.result.saved) === c.id : false));
+        b.append(smallPrint(50, 60, c.counts, c.palette), el('strong', seen[i].kind || 'none', seen[i].short), el('div', '', new Date(c.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })), el('div', '', new Date(c.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })));
+        b.addEventListener('click', () => openFpPast(c));
+        strip.append(b);
+      });
+      row.append(text, strip);
+      return row;
+    }));
+  }
+  function openFpPast(c) {
+    if (fpSampling()) return void showToast('Wait for the running check, or stop it first.', true);
+    Object.assign(fp, { result: c, resultModel: c.model, resultFrom: c.provider, resultAt: c.at, pastId: c.id, all: false });
+    renderFp();
+    $('fpVerdict').closest('.panel').scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' });
+  }
+
+  // ---------- the print: one dash per number from 1 to 355, along a spiral ----------
+  function spiral(count, turns, gap) {
+    const steps = 5200;
+    const points = [];
+    const far = [0];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const turn = t * turns * 2 * Math.PI;
+      const out = (0.04 + 0.96 * t) * (1 + 0.035 * t * Math.sin(2 * turn + 0.8) + 0.02 * t * Math.sin(3 * turn));
+      points.push([Math.cos(turn) * out * 0.8, Math.sin(turn) * out * 0.97 - 0.01]);
+      if (i) far.push(far[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+    }
+    const dashes = [];
+    for (let n = 0, k = 0; n < count; n++) {
+      const [from, to] = [((n + gap) / count) * far[steps], ((n + 1 - gap) / count) * far[steps]];
+      while (far[k] < from) k++;
+      const path = new Path2D();
+      path.moveTo(...points[k]);
+      let j = k;
+      while (j < steps && far[j + 1] <= to) path.lineTo(...points[++j]);
+      dashes.push({ path, mid: points[(k + j) >> 1] });
+    }
+    return dashes;
+  }
+  const PRINT = spiral(355, 11.5, 0.2);
+  const SMALL = spiral(71, 5, 0.16);
+  function drawPrint(x, left, top, size, weights, colorOf, dashes = PRINT, thick = 1) {
+    x.save();
+    x.translate(left, top);
+    x.scale(size, size);
+    x.lineCap = 'round';
+    dashes.forEach((dash, n) => {
+      const w = weights ? weights[n] : 0.9;
+      if (w < 1) {
+        x.globalAlpha = 1 - w;
+        x.lineWidth = 0.007;
+        x.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        x.stroke(dash.path);
+      }
+      if (w > 0.01) {
+        x.globalAlpha = Math.min(1, 0.3 + w * 0.8);
+        x.lineWidth = (0.014 + 0.036 * w) * thick;
+        x.strokeStyle = colorOf(n);
+        x.stroke(dash.path);
+      }
+    });
+    x.restore();
+  }
+  const printWeights = (counts) => { const most = Math.max(3, ...counts); return counts.map((c) => (c ? 0.22 + 0.78 * Math.sqrt(c / most) : 0)); };
+  const accentColor = () => getComputedStyle(document.documentElement).getPropertyValue('--accent-text').trim() || '#8fcbff';
+  function fitCanvas(c, w, h) {
+    const scale = Math.max(1.5, window.devicePixelRatio || 1);
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
+    const x = c.getContext('2d');
+    x.scale(scale, scale);
+    return x;
+  }
+  function smallPrint(w, h, counts, cells) {
+    const c = el('canvas');
+    c.setAttribute('aria-hidden', 'true');
+    const accent = accentColor();
+    const sums = counts && Array.from({ length: 71 }, (_, n) => counts.slice(n * 5, n * 5 + 5).reduce((a, b) => a + b, 0));
+    drawPrint(fitCanvas(c, w, h), w / 2, h / 2, h * 0.46, sums ? printWeights(sums) : null, cells && cells.length === 144 ? (n) => cells[n * 2] : () => accent, SMALL, 2.5);
+    return c;
+  }
+  const ink = { from: new Float64Array(355), to: new Float64Array(355), now: new Float64Array(355), counts: null, colors: null, before: null, turn: 0, key: '' };
+  function renderFpPrint(view) {
+    const r = fp.result;
+    let counts = r ? r.counts : null;
+    if (!counts) {
+      counts = Array(355).fill(0);
+      for (const x of fp.samples) for (const n of x.picks || []) counts[n - 1]++;
+    }
+    const total = counts.reduce((a, b) => a + b, 0);
+    ink.counts = counts;
+    ink.caption = r ? total.toLocaleString() + ' numbers it wrote, 1 to 355. A thicker dash was picked more often.' : total ? total.toLocaleString() + ' numbers so far' : 'One dash for each number from 1 to 355. They fill in as the answers arrive.';
+    $('fpCaption').textContent = ink.caption;
+    $('fpPrint').setAttribute('aria-label', r && r.results[0] ? 'Fingerprint of these answers. Closest match: ' + r.results[0].name : 'Fingerprint, ' + total + ' numbers so far');
+    const key = JSON.stringify([counts, view, r ? r.palette : null, look.theme]);
+    if (ink.key === key) return;
+    const first = !ink.key;
+    ink.key = key;
+    ink.before = ink.colors;
+    const accent = accentColor();
+    ink.colors = (r && fpColors(r.palette)) || (() => accent);
+    ink.from = ink.now.slice();
+    ink.to = Float64Array.from(printWeights(counts));
+    const sweep = !!r;
+    const long = still() || first ? 0 : sweep ? 950 : 420;
+    const began = performance.now();
+    cancelAnimationFrame(ink.turn);
+    const x = fitCanvas($('fpPrint'), 290, 348);
+    const step = (at) => {
+      const p = long ? Math.min(1, Math.max(0, (at - began) / long)) : 1;
+      x.clearRect(0, 0, 290, 348);
+      const reached = new Array(355);
+      for (let n = 0; n < 355; n++) {
+        const own = sweep ? Math.min(1, Math.max(0, p * 1.45 - (n / 355) * 0.45 * 1)) : p;
+        const soft = own >= 1 ? 1 : 1 - (1 - own) ** 3;
+        reached[n] = own > 0.05;
+        ink.now[n] = ink.from[n] + (ink.to[n] - ink.from[n]) * soft + (sweep && own > 0 && own < 1 ? Math.sin(own * Math.PI) * 0.3 : 0);
+      }
+      drawPrint(x, 145, 176, 172, ink.now, (n) => (reached[n] || !ink.before ? ink.colors : ink.before)(n));
+      if (p < 1) ink.turn = requestAnimationFrame(step);
+    };
+    ink.turn = requestAnimationFrame(step);
+  }
+  $('fpPrint').addEventListener('pointermove', (e) => {
+    const box = $('fpPrint').getBoundingClientRect();
+    const [px, py] = [((e.clientX - box.left) / box.width * 290 - 145) / 172, ((e.clientY - box.top) / box.height * 348 - 176) / 172];
+    let best = -1;
+    let near = 0.05;
+    PRINT.forEach((d, n) => { const gap = Math.hypot(d.mid[0] - px, d.mid[1] - py); if (gap < near) { near = gap; best = n; } });
+    const c = best >= 0 && ink.counts ? ink.counts[best] : 0;
+    $('fpCaption').textContent = best < 0 || !ink.counts ? ink.caption || '' : 'Number ' + (best + 1) + ': ' + (c ? 'picked ' + (c === 1 ? 'once' : c === 2 ? 'twice' : c + ' times') : 'never picked');
+  });
+  $('fpPrint').addEventListener('pointerleave', () => { $('fpCaption').textContent = ink.caption || ''; });
   const fpPercent = (p) => (p > 0.9995 ? '>99.9%' : p < 0.0005 ? '<0.1%' : (p * 100).toFixed(1) + '%');
   function saveBlob(blob, name) {
     const a = el('a');
@@ -4766,46 +5075,71 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
-  function saveFpImage() {
+  function fpImage() {
     const r = fp.result;
+    const v = fpJudge(r, fp.resultModel);
     const c = el('canvas');
-    const rows = r.results.slice(0, 5);
-    Object.assign(c, { width: 1520, height: 760 });
+    Object.assign(c, { width: 1920, height: 1080 });
     const x = c.getContext('2d');
     x.scale(2, 2);
     const p = palette();
-    const bg = x.createLinearGradient(0, 0, 760, 380);
+    const bg = x.createLinearGradient(0, 0, 960, 540);
     bg.addColorStop(0, p.colors[2]);
-    bg.addColorStop(1, '#0b0d13');
+    bg.addColorStop(0.7, '#0b0d13');
     x.fillStyle = bg;
-    x.fillRect(0, 0, 760, 380);
-    x.fillStyle = 'rgba(8, 9, 12, 0.55)';
-    x.fillRect(0, 0, 760, 380);
-    const face = getComputedStyle(document.body).fontFamily;
-    const text = (value, left, top, size, color, weight, right) => { x.font = (weight || 400) + ' ' + size + 'px ' + face; x.fillStyle = color; x.textAlign = right ? 'right' : 'left'; x.fillText(value, left, top, 560); };
-    text('Model fingerprint', 32, 42, 14, 'rgba(255,255,255,0.72)');
-    text(new Date().toLocaleString(), 728, 42, 13, 'rgba(255,255,255,0.72)', 400, true);
-    text(rows[0].name, 32, 86, 32, '#ffffff', 700);
-    text(rows[0].p == null ? 'closest match' : fpPercent(rows[0].p) + ' confidence', 32, 112, 15, 'rgba(255,255,255,0.8)');
-    if (r.palette) r.palette.forEach((color, i) => { x.fillStyle = color; x.fillRect(644 + (i % 12) * 7, 58 + Math.floor(i / 12) * 7, 7.3, 7.3); });
-    rows.forEach((m, i) => {
-      const y = 178 + i * 30;
-      text(i + 1 + '.  ' + m.name, 32, y, 15, '#ffffff', i ? 400 : 700);
-      x.fillStyle = 'rgba(255,255,255,0.14)';
-      x.fillRect(360, y - 9, 280, 8);
-      x.fillStyle = '#ffffff';
-      x.fillRect(360, y - 9, 280 * (m.p || 0), 8);
-      text(m.p == null ? '—' : fpPercent(m.p), 728, y, 15, '#ffffff', 400, true);
-    });
-    text('Based on ' + r.used + ' of 3 answers. Compares only models in the library. Evidence, not proof.', 32, 340, 12.5, 'rgba(255,255,255,0.72)');
-    text('Checked with Plaz Proxy, using Dubias (lm.ikale.io)', 32, 360, 12.5, 'rgba(255,255,255,0.72)');
-    c.toBlob((blob) => { if (blob) { saveBlob(blob, 'fingerprint.png'); showToast('Picture saved.'); } });
+    x.fillRect(0, 0, 960, 540);
+    x.fillStyle = 'rgba(8, 9, 12, 0.5)';
+    x.fillRect(0, 0, 960, 540);
+    const accent = accentColor();
+    drawPrint(x, 742, 262, 268, printWeights(r.counts), fpColors(r.palette) || (() => accent));
+    const style = getComputedStyle(document.documentElement);
+    const [face, display] = [getComputedStyle(document.body).fontFamily, style.getPropertyValue('--font-display')];
+    const text = (value, left, top, size, color, weight, right, wide) => { x.font = (weight || 400) + ' ' + size + 'px ' + (size > 20 ? display : face); x.fillStyle = color; x.textAlign = right ? 'right' : 'left'; x.fillText(value, left, top, wide || 460); };
+    const wrap = (value, size, width, weight) => {
+      x.font = (weight || 400) + ' ' + size + 'px ' + (size > 20 ? display : face);
+      const lines = [''];
+      for (const word of value.split(' ')) { const next = (lines.at(-1) + ' ' + word).trim(); if (x.measureText(next).width > width && lines.at(-1)) lines.push(word); else lines[lines.length - 1] = next; }
+      return lines;
+    };
+    const soft = 'rgba(255, 255, 255, 0.74)';
+    text([fp.resultFrom, fpWhen(fp.resultAt)].filter(Boolean).join(', '), 48, 62, 15, soft);
+    let y = 112;
+    for (const line of wrap(v.title, 40, 430, 600).slice(0, 2)) { text(line, 48, y, 40, { ok: '#7ff09c', bad: '#ff9f8f', warn: '#ffd17a' }[v.kind] || '#ffffff', 600, false, 430); y += 45; }
+    y -= 12;
+    for (const line of wrap(v.text, 15.5, 420).slice(0, 3)) { text(line, 48, y, 15.5, '#ffffff', 400, false, 430); y += 23; }
+    const rows = r.results.slice(0, 4);
+    const own = fp.resultModel && r.results.find((m) => fpSame(fp.resultModel, m));
+    if (own && !rows.includes(own)) rows[3] = own;
+    let line = Math.max(y + 34, 296);
+    for (const m of rows) {
+      text(m.name, 48, line, 15, '#ffffff', m === rows[0] ? 700 : 400, false, 180);
+      for (const [width, color] of [[150, 'rgba(255, 255, 255, 0.16)'], [150 * (m.p || 0), '#ffffff']]) { x.fillStyle = color; x.beginPath(); x.roundRect(240, line - 9, width, 7, 3.5); x.fill(); }
+      text(m.p == null ? '—' : fpPercent(m.p), 460, line, 15, '#ffffff', 400, true);
+      line += 33;
+    }
+    text('Plaz Proxy', 48, 478, 21, '#ffffff', 600);
+    text('Fingerprint of ' + r.counts.reduce((a, b) => a + b, 0) + ' numbers from ' + r.used + (r.used === 1 ? ' answer' : ' answers') + '. Evidence, not proof.', 48, 500, 12.5, soft);
+    text('Library: Dubias, lm.ikale.io', 48, 517, 12.5, soft);
+    return new Promise((done) => c.toBlob(done));
+  }
+  async function saveFpImage() {
+    saveBlob(await fpImage(), 'fingerprint.png');
+    showToast('Picture saved.');
+  }
+  async function copyFpImage() {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': fpImage() })]);
+      showToast('Picture copied. Paste it anywhere.');
+    } catch {
+      saveFpImage();
+    }
   }
   async function replaceFpQuestions(indexes) {
     try {
       const fresh = (await fpAsk('prompts', { count: indexes.length, kept: fp.questions.filter((_, i) => !indexes.includes(i)).map((q) => q.expected_count) })).result;
       indexes.forEach((i, n) => { fp.questions[i] = fresh[n]; fp.samples[i] = emptySample(); });
       fp.result = null;
+      fp.pastId = '';
       renderFp();
       if (fpMode() === 'auto') startFp(indexes);
     } catch (e) {
@@ -4930,8 +5264,8 @@
   }
   for (const b of document.querySelectorAll('#fpViews .tab')) b.addEventListener('click', () => { fp.open = ''; showFpView(b.dataset.view); });
   for (const id of ['fpSearch', 'fpFamily', 'fpLevel', 'fpSort']) $(id).addEventListener('input', () => fp.models && renderFpLibrary());
-  for (const input of document.querySelectorAll('input[name="fpMode"]')) input.addEventListener('change', () => { if (fp.questions) { fp.samples = fp.questions.map(emptySample); fp.result = null; fp.runId = ''; } renderFp(); loadFpModels(); });
-  $('fpProvider').addEventListener('change', () => { $('fpModel').value = ''; loadFpModels(); });
+  for (const input of document.querySelectorAll('input[name="fpMode"]')) input.addEventListener('change', () => { if (fp.questions) { fp.samples = fp.questions.map(emptySample); fp.result = null; fp.pastId = ''; fp.runId = ''; } if (fpMode() === 'paste' && $('fpModel').value === fp.guess) $('fpModel').value = ''; if (state.data) renderFpProviders(state.data); renderFp(); loadFpModels(); });
+  $('fpProvider').addEventListener('change', () => { if (fpMode() === 'auto') $('fpModel').value = ''; loadFpModels(); });
   $('fpRefresh').addEventListener('click', async () => {
     const before = fp.info ? fp.info.builtAt : '';
     $('fpRefresh').disabled = true;
@@ -4948,7 +5282,28 @@
     pollFp();
   });
   $('fpFresh').addEventListener('click', async () => { try { await newQuestions(); renderFp(); } catch (e) { showToast(failText(e), true); } });
-  $('fpGo').addEventListener('click', () => { const act = $('fpGo').dataset.act; if (act === 'stop') fpAsk('stop').catch(() => {}); else if (act === 'start') startFp(); else compareFp(); });
+  for (const id of ['fpGo', 'fpLiveGo']) $(id).addEventListener('click', () => { const act = $(id).dataset.act; if (act === 'stop') fpAsk('stop').catch(() => {}); else if (act === 'start') startFp(); else compareFp(); });
+  $('fpLiveBack').addEventListener('click', async () => {
+    try {
+      await newQuestions();
+    } catch (e) {
+      return showToast(failText(e), true);
+    }
+    renderFp();
+    $('fpModel').focus();
+  });
+  $('fpLivePaste').addEventListener('click', () => { const [model, provider] = [$('fpModel').value, (fpProviderMode() || {}).name || '']; document.querySelector('input[name="fpMode"][value="paste"]').click(); $('fpModel').value = model; $('fpProvider').value = provider; });
+  $('fpAll').addEventListener('click', () => { fp.all = !fp.all; renderFpMatches(); });
+  $('fpForget').addEventListener('click', async () => {
+    if (!window.confirm('Clear the list of earlier checks?\n\nThis can’t be undone.')) return;
+    try {
+      fp.past = (await fpAsk('forget')).result;
+      if (fp.pastId) await newQuestions();
+      renderFp();
+    } catch (e) {
+      showToast(failText(e), true);
+    }
+  });
 
   // ---------- updates ----------
   const PAGE_VERSION = document.querySelector('.brand-ver').textContent.trim();
