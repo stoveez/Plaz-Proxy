@@ -10,7 +10,7 @@
   <img alt="Discord" src="https://img.shields.io/badge/Discord-%40plazisthechosen.-5865F2?style=for-the-badge&logo=discord&logoColor=white" />
 </p>
 
-**Plaz Proxy v3.2.1**  
+**Plaz Proxy v3.3.0**  
 Keeps AI apps working when a provider is overloaded, and stops providers from quietly giving you a cheaper model.
 
 > **[Download Plaz-Proxy-Setup.exe](https://github.com/stoveez/Plaz-Proxy/releases/latest)**
@@ -91,6 +91,8 @@ Antigravity is detected, but Google's app has no setting for your own provider, 
 Connecting backs up the app's settings first (`<file>.before-plaz`), and **Disconnect** restores them. Restart the app after either one. On Windows, Plaz can restart Codex, OpenCode and Claude Desktop for you. Close and reopen apps that run in a terminal yourself.
 
 **Apps stay in sync.** Switching provider or key in Plaz reaches every connected app at once, because they all go through Plaz. When you add, change or remove a provider, a key or a blocked model, their provider and model lists are updated too. If a connected Codex or OpenCode also has the old key saved directly, it is replaced there as well.
+
+**Another program replacing them.** If something else puts old settings back, Plaz notices within seconds and repairs them. If it keeps happening, Home says so, with how often and which copy it comes from, such as `opencode.json.good`. **Set that copy aside** renames that file, so it can't be put back. Nothing is deleted. An app that no longer goes through Plaz at all is only put back when you say so. Your own changes to other settings are left alone.
 
 **Claude Desktop** switches from your Claude account to your own provider while it is connected. Your account comes back when you disconnect.
 
@@ -318,7 +320,7 @@ Installed copies look for a new version once a day at the [GitHub releases](http
 To publish a version, raise it in `package.json`, `src/server.mjs`, `public/dashboard.html` and `tests/proxy.test.mjs`, describe it in `CHANGELOG.md`, and push a tag:
 
 ```bash
-git tag v3.2.1 && git push origin v3.2.1
+git tag v3.3.0 && git push origin v3.3.0
 ```
 
 `.github/workflows/release.yml` then builds the installer and creates the release. You can also publish a release with a new tag on the GitHub website, without a file: the installer is built and added within a few minutes. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.

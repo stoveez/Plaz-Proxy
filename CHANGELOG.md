@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.3.0 — Notices when another program undoes your app settings
+- **Plaz repairs app settings that another program replaced**, within seconds. Before, a model could turn "unavailable" in OpenCode while Plaz still said everything was fine.
+- **If it keeps happening, Home tells you**, with how often it happens and which old copy it comes from, for example `opencode.json.good`.
+- **Set that copy aside** renames the old copy so it can't be put back. Nothing is deleted.
+- If a program takes an app away from Plaz completely, Plaz asks before putting it back.
+
 ## v3.2.1 — Answers that end properly
 - **OpenCode no longer stops after an answer** because of the way a provider ends it. Some send the whole answer but never close it, so the app waits forever without an error. Plaz now closes it after 2.5 seconds.
 - **Broken endings are repaired** for apps that use Chat Completions: a missing or unusual finish reason, a tool call without an id, or a finish that comes too early. OpenCode 2 gives up on those.

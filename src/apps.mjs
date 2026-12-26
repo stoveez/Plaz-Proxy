@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createKeeper } from './keeper.mjs';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { NOT_CHAT, splitProvider } from './codexmodels.mjs';
@@ -63,6 +64,8 @@ export const appPaths = {
     return { normal: path.join(config, 'Claude'), gateway: path.join(config, 'Claude-3p'), programs: [] };
   },
 };
+
+export const REPAIR_PAUSE_MS = Number(process.env.CHATFLOWAI_REPAIR_PAUSE_MS) || 60_000;
 
 export function appError(message, httpStatus = 409) {
   return Object.assign(new Error(message), { httpStatus });
@@ -806,6 +809,7 @@ export function createApps(deps) {
       connected: check(app.connected),
       installed: check(app.installed),
       ...(id === 'codex' && codexList && check(app.connected) ? { list: { count: codexList.count, at: codexList.at, choose: codexList.choose } } : {}),
+      ...(keeper.state(id) ? { replaced: true } : {}),
       ...(notes.get(id) ? { note: notes.get(id).text, noteOk: notes.get(id).ok, syncedAt: notes.get(id).at } : {}),
     }]));
     if (!deps.environment?.supported && !list.tools.connected) list.tools.unsupported = 'Only Windows lets Plaz set this for you. On this computer, set OPENAI_BASE_URL and OPENAI_API_KEY yourself with the address and key on this page.';
@@ -832,6 +836,51 @@ export function createApps(deps) {
     return text.includes(localKey()) && text.includes(appUrl(id));
   };
 
+  const ownedText = (id) => {
+    if (id === 'codex') {
+      const { ownText, provider } = splitToml(readAppFile(appPaths.codexConfig()));
+      return `${provider}\n${ownText}`;
+    }
+    if (id === 'opencode') {
+      const { json } = readJsonAppFile(appPaths.openCodeConfig());
+      return JSON.stringify(Object.keys(SHAPES).map((section) => Object.entries(isObject(json[section]) ? json[section] : {}).filter(([key, entry]) => isOwnEntry(key, entry))));
+    }
+    return String(reachesPlaz(id));
+  };
+  const differs = async (id) => {
+    preview = { changed: false };
+    try {
+      await apps[id].write(true);
+      return preview.changed;
+    } catch {
+      return false;
+    } finally {
+      preview = null;
+    }
+  };
+  const keeper = createKeeper({
+    filesOf: (id) => settingsFiles[id](),
+    read: readAppFile,
+    ownedText,
+    connected: (id) => check(apps[id].connected),
+    wrong: differs,
+    autoRepair: () => deps.autoSync() && !!active(),
+    async repair(id) {
+      try {
+        await apps[id].write(true);
+        changed.set(id, Date.now());
+        log({ event: 'app_synced', app: id, by: 'repair' });
+        return true;
+      } catch (e) {
+        notes.set(id, { ok: false, at: new Date().toISOString(), text: String(e?.message || e) });
+        return false;
+      }
+    },
+    onRepeat: (id) => deps.onReplaced?.(id),
+    pauseMs: REPAIR_PAUSE_MS,
+    log,
+  });
+
   let queue = Promise.resolve();
   const inOrder = (job) => {
     const result = queue.then(job);
@@ -844,6 +893,8 @@ export function createApps(deps) {
       if (connect && !active()) throw appError('Add a provider first, then connect your apps.');
       if (await apps[id].write(connect)) changed.set(id, Date.now());
       notes.delete(id);
+      if (connect && id !== 'tools') keeper.remember(id);
+      else keeper.forget(id);
     });
   }
 
@@ -879,6 +930,7 @@ export function createApps(deps) {
           const reached = reachesPlaz(id);
           const updated = await app.write(true, options);
           notes.set(id, { ok: true, at: new Date().toISOString(), text: '' });
+          if (id !== 'tools') keeper.remember(id);
           results[id] = updated ? 'updated' : 'same';
           if (updated) {
             if (!reached || updated === 'restart') changed.set(id, Date.now());
@@ -897,14 +949,7 @@ export function createApps(deps) {
     return inOrder(async () => {
       const old = [];
       for (const [id, app] of Object.entries(apps)) {
-        if (!check(app.connected)) continue;
-        preview = { changed: false };
-        try {
-          await app.write(true);
-          if (preview.changed) old.push(id);
-        } catch {} finally {
-          preview = null;
-        }
+        if (check(app.connected) && (await differs(id))) old.push(id);
       }
       return old;
     });
@@ -922,6 +967,7 @@ export function createApps(deps) {
           const quoted = JSON.stringify(oldKey);
           if (!text.includes(quoted)) continue;
           writeAppFile(file, text.split(quoted).join(JSON.stringify(newKey)));
+          keeper.remember(id);
           done.push(id);
           log({ event: 'app_key_replaced', app: id });
         } catch {}
@@ -936,6 +982,24 @@ export function createApps(deps) {
     if ((saved && saved !== String(codexSignedIn())) || (codexList && deps.codexTag() !== codexList.tag)) syncSoon();
   }
 
+  function noticeReplaced() {
+    const ids = keeper.due();
+    return ids.length ? inOrder(async () => {
+      for (const id of ids) await keeper.settle(id);
+    }) : null;
+  }
+
+  function putBack(id, aside) {
+    return inOrder(async () => {
+      if (aside && !keeper.setAside(id)) throw appError('That copy is no longer there. Check again.');
+      await apps[id].write(true);
+      changed.set(id, Date.now());
+      notes.delete(id);
+      keeper.clear(id);
+      keeper.remember(id);
+    });
+  }
+
   let timer = null;
   function syncSoon() {
     if (!deps.autoSync()) return;
@@ -944,5 +1008,5 @@ export function createApps(deps) {
     timer.unref?.();
   }
 
-  return { ids: Object.keys(apps), isConnected: (id) => !!apps[id] && check(apps[id].connected), changedAt: (id) => changed.get(id) || 0, outOfDate, mainModel, levelsOf, geminiModel: () => /^GEMINI_MODEL=(.+)$/m.exec(splitBlock(readAppFile(appPaths.geminiEnv())).block)?.[1] || '', info, set, connectAll, syncNow, syncSoon, noticeCodex, replaceKey };
+  return { ids: Object.keys(apps), isConnected: (id) => !!apps[id] && check(apps[id].connected), changedAt: (id) => changed.get(id) || 0, outOfDate, mainModel, levelsOf, geminiModel: () => /^GEMINI_MODEL=(.+)$/m.exec(splitBlock(readAppFile(appPaths.geminiEnv())).block)?.[1] || '', info, set, connectAll, syncNow, syncSoon, noticeCodex, noticeReplaced, replaced: (id) => keeper.state(id), putBack, leaveReplaced: (id) => keeper.leave(id), replaceKey };
 }

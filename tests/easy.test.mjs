@@ -5,6 +5,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { apiBase, createAddressFinder, createMonitor, suggestModel } from '../src/doctor.mjs';
+import { rhythm } from '../src/keeper.mjs';
 import { readProcessList } from '../src/running.mjs';
 import { closers, data, json, provider, proxy, say, sleep, sse, tmp } from './helpers.mjs';
 
@@ -115,6 +116,85 @@ test('the problem finder names each problem and its fixes work', async () => {
   assert.match(fs.readFileSync(pc.codex, 'utf8'), /plaz-test-client-key-000/);
   assert.equal((await p.admin('doctor', { fix: 'address:a' })).status, 400);
   assert.equal((await p.admin('doctor', { fix: 'nonsense' })).status, 400);
+});
+
+test('the beat of a repeating program is recognized, and random edits are not', () => {
+  const m = 60_000;
+  assert.equal(rhythm([0, 2 * m, 4 * m + 900, 8 * m + 2100]), 2);
+  assert.equal(rhythm([0, 5 * m, 10 * m]), 5);
+  assert.equal(rhythm([0, 2 * m]), 0);
+  assert.equal(rhythm([0, 70_000, 5 * m, 5 * m + 95_000]), 0);
+  assert.equal(rhythm([0, 3000, 6000, 9000]), 0);
+});
+
+test('Plaz notices when another program keeps putting old app settings back', async () => {
+  const a = await site('/v1');
+  const pc = computer();
+  const file = path.join(pc.env.XDG_CONFIG_HOME || path.join(pc.env.HOME, '.config'), 'opencode', 'opencode.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '{"theme":"x"}');
+  const p = await proxy([{ name: 'a', baseUrl: `${a.origin}/v1`, bearerToken: 'good' }], {}, { ...pc.env, CHATFLOWAI_NOTICE_MS: '60', CHATFLOWAI_REPAIR_PAUSE_MS: '900' });
+  const until = async (test, ms = 6000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 40))) if (await test()) return true;
+    return false;
+  };
+  const text = () => fs.readFileSync(file, 'utf8');
+  const item = async (id = 'replaced:opencode') => byId(await p.admin('doctor'))[id];
+  assert.equal((await p.admin('settings', { app: 'opencode', action: 'connect' })).status, 200);
+  const right = text();
+  const old = right.replace(/"m"/g, '"an-older-model"');
+  assert.notEqual(old, right);
+
+  fs.writeFileSync(file, right.replace('"theme": "x"', '"theme": "y"'));
+  await new Promise((r) => setTimeout(r, 400));
+  assert.match(text(), /"theme": "y"/, 'your own changes stay');
+  assert.equal(await item(), undefined);
+  fs.writeFileSync(file, right);
+  await new Promise((r) => setTimeout(r, 300));
+
+  const good = `${file}.good`;
+  fs.writeFileSync(good, old);
+  const stamp = new Date(Date.now() - 3_600_000);
+  fs.utimesSync(good, stamp, stamp);
+  const restore = () => { fs.copyFileSync(good, file); fs.utimesSync(file, stamp, stamp); };
+  restore();
+  assert.ok(await until(() => text() === right), 'repaired by itself');
+  assert.equal(await item(), undefined, 'once is not worth a warning');
+  restore();
+  assert.ok(await until(item), 'twice is');
+  let found = await item();
+  assert.match(found.title, /keeps replacing OpenCode/);
+  assert.match(found.detail, /twice.*exact copy of opencode\.json\.good/);
+  assert.equal(found.state, 'warn');
+  assert.ok(await until(() => text() === right), 'and it is still repaired');
+  assert.equal((await p.admin('settings')).apps.opencode.replaced, true);
+
+  assert.equal((await p.admin('doctor', { fix: 'aside:opencode' })).status, 200);
+  assert.equal(fs.existsSync(good), false);
+  assert.equal(fs.readFileSync(`${good}.not-used`, 'utf8'), old, 'the copy is kept under another name');
+  assert.equal(text(), right);
+  assert.equal(await item(), undefined);
+  assert.equal((await p.admin('doctor', { fix: 'aside:opencode' })).status, 400);
+
+  fs.writeFileSync(file, '{"theme":"x"}');
+  assert.ok(await until(item));
+  found = await item();
+  assert.match(found.title, /changed OpenCode/);
+  assert.match(found.detail, /no longer goes through Plaz/);
+  await new Promise((r) => setTimeout(r, 1200));
+  assert.equal(text(), '{"theme":"x"}', 'an app that was moved away is not taken back without asking');
+  await p.admin('doctor', { fix: 'putback:opencode' });
+  assert.match(text(), /\/a\/opencode\/v1/);
+  assert.equal(await item(), undefined);
+
+  fs.writeFileSync(file, '{"theme":"x"}');
+  assert.ok(await until(item));
+  await p.admin('doctor', { fix: 'leave:opencode' });
+  assert.equal(await item(), undefined);
+  await p.admin('settings', { app: 'opencode', action: 'connect' });
+  await p.admin('settings', { app: 'opencode', action: 'disconnect' });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(await item(), undefined, 'disconnecting it yourself is fine');
 });
 
 test('no provider and no internet are said plainly', async () => {

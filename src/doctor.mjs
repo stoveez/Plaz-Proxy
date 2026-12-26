@@ -66,6 +66,26 @@ export function createAddressFinder({ listModels }) {
   };
 }
 
+const fileName = (file) => file.split(/[\\/]/).at(-1);
+
+export function replacedItem(id, name, r) {
+  if (!r) return null;
+  const mins = Math.round((Date.now() - r.last) / 60_000);
+  const when = mins < 1 ? 'just now' : `${mins} min ago`;
+  const copy = r.copy ? fileName(r.copy) : '';
+  const often = r.times < 2 ? '' : `It happened ${r.times === 2 ? 'twice' : `${r.times} times`}${r.every ? `, about every ${r.every === 1 ? 'minute' : `${r.every} minutes`}` : ''}, last ${when}. `;
+  const from = copy ? `What it puts back is an exact copy of ${copy}. ` : '';
+  const effect = r.gone ? `${name} no longer goes through Plaz.` : r.broken ? 'Models can be missing or shown as unavailable.' : 'Plaz repairs them each time, but a model can turn unavailable for a moment.';
+  return {
+    id: `replaced:${id}`,
+    state: 'warn',
+    title: r.times < 2 ? `Another program changed ${name}’s settings` : `Another program keeps replacing ${name}’s settings`,
+    detail: `${often}${from}${effect}`,
+    also: { label: 'Leave it', run: `leave:${id}` },
+    fix: copy ? { label: 'Set that copy aside', run: `aside:${id}`, say: `Rename ${copy} so it can’t be put back, and update ${name}` } : { label: 'Put them back', run: `putback:${id}`, say: `Put back ${name}’s settings for Plaz` },
+  };
+}
+
 export function createDoctor({ findAddress, listModels, modes, active, keysOf, maskKey, apps, appsInfo, running, windows, startup, guard, wrongKeys, keyState = () => ({ state: 'ready' }), creditOf = async () => null, spending = () => null, confirmMs = 20_000, answered = () => false, conflicts = async () => [] }) {
   const known = new Map();
   const names = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
@@ -154,7 +174,15 @@ export function createDoctor({ findAddress, listModels, modes, active, keysOf, m
     const stale = new Set(active() ? await apps.outOfDate() : []);
     const connected = Object.entries(info).filter(([, a]) => a.connected);
     const fine = [];
+    const replaced = new Set();
+    for (const [id, a] of Object.entries(info)) {
+      const item = replacedItem(id, a.name, apps.replaced?.(id));
+      if (!item) continue;
+      items.push(item);
+      replaced.add(id);
+    }
     for (const [id, a] of connected) {
+      if (replaced.has(id)) continue;
       const before = items.length;
       const o = open[id];
       if (a.noteOk === false) items.push({ id: `app:${id}`, state: 'bad', title: `${a.name} is not up to date`, detail: a.note, fix: { label: 'Try again', run: 'sync', say: `Update ${a.name}` } });
@@ -169,7 +197,7 @@ export function createDoctor({ findAddress, listModels, modes, active, keysOf, m
     }
     if (fine.length) items.push({ id: 'apps', state: 'ok', title: `${names(fine)} ${fine.length === 1 ? 'is' : 'are'} set up correctly`, detail: 'The address, key and models match Plaz.' });
     for (const [id, a] of Object.entries(info)) {
-      if (a.installed && !a.connected && !a.unsupported && active()) items.push({ id: `connect:${id}`, state: 'tip', title: `${a.name} is on this PC but not connected`, detail: 'It still uses its own settings.', fix: id === 'desktop' ? { label: 'Connect', open: 'connect', app: id } : { label: 'Connect', run: `connect:${id}`, say: `Connect ${a.name}` } });
+      if (a.installed && !a.connected && !a.unsupported && active() && !replaced.has(id)) items.push({ id: `connect:${id}`, state: 'tip', title: `${a.name} is on this PC but not connected`, detail: 'It still uses its own settings.', fix: id === 'desktop' ? { label: 'Connect', open: 'connect', app: id } : { label: 'Connect', run: `connect:${id}`, say: `Connect ${a.name}` } });
     }
     if (!connected.length && !items.length) items.push({ id: 'apps', state: 'tip', title: 'No apps are connected', detail: 'Open the Apps page to connect one, or to copy the address and key for another app.', fix: { label: 'Open Apps', open: 'page', page: 'apps' } });
     const wrong = wrongKeys();

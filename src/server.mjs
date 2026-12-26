@@ -48,8 +48,8 @@ import { execFile, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRouting, isAppRefused, isOutOfCredit, keyId, keysOf } from './routing.mjs';
 import { createAlerts } from './alerts.mjs';
-import { appPaths, createApps, readAppFile, readCodexProviders } from './apps.mjs';
-import { apiBase, createAddressFinder, createDoctor, createMonitor, suggestModel } from './doctor.mjs';
+import { APP_NAMES, appPaths, createApps, readAppFile, readCodexProviders } from './apps.mjs';
+import { apiBase, createAddressFinder, createDoctor, createMonitor, replacedItem, suggestModel } from './doctor.mjs';
 import { createRunning } from './running.mjs';
 import { findProviders, parsePasted, toName } from './discover.mjs';
 import { TransferError, lockSetup, unlockSetup } from './transfer.mjs';
@@ -78,7 +78,7 @@ for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('ABDO_')) process.env[`PLAZ_${name.slice(5)}`] ??= value;
 }
 
-const VERSION = '3.2.1';
+const VERSION = '3.3.0';
 
 const DEFAULTS = {
   host: '127.0.0.1',
@@ -804,6 +804,7 @@ const apps = createApps({
   savePrevious: (appPrevious) => persistRuntimeConfig({ appPrevious }),
   environment,
   autoSync: () => cfg.syncApps !== false,
+  onReplaced: (id) => appReplaced(id),
   log: (event) => logEvent(event),
 });
 
@@ -1385,6 +1386,12 @@ const monitor = createMonitor({
 });
 monitor.soon(4000);
 
+function appReplaced(id) {
+  const item = replacedItem(id, APP_NAMES[id], apps.replaced(id));
+  if (item) alerts.send('replaced', id, item.title, `${item.detail} Open Plaz to fix it.`);
+  monitor.soon(300);
+}
+
 async function useProvider(name) {
   const target = getMode(name);
   if (!target) throw providerValidationError('That provider is no longer there.');
@@ -1535,6 +1542,12 @@ async function fixProblem(id) {
     await environment.write(setting, found.value ?? null);
     logEvent({ event: 'pc_setting_changed', name: setting });
     return;
+  }
+  const [, what, replacedApp] = /^(putback|aside|leave):([a-z]+)$/.exec(id) || [];
+  if (what) {
+    if (!apps.replaced(replacedApp)) throw providerValidationError('That is already solved.');
+    if (what === 'leave') return apps.leaveReplaced(replacedApp);
+    return apps.putBack(replacedApp, what === 'aside');
   }
   if (id === 'sync') {
     const results = await apps.syncNow({ fresh: true });
@@ -5372,6 +5385,7 @@ server.listen(cfg.port, cfg.host, () => {
 
 setTimeout(() => apps.syncSoon(), 1500).unref();
 setInterval(() => apps.noticeCodex(), 5000).unref();
+setInterval(() => apps.noticeReplaced(), Number(process.env.CHATFLOWAI_NOTICE_MS) || 2000).unref();
 
 setInterval(() => {
   if (cfg.watchModels === true) for (const mode of cfg.upstreams) fetchModelList(mode, 6 * 60 * 60_000).catch(() => {});
