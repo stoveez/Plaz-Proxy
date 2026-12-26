@@ -281,7 +281,7 @@ test('chat output is never replayed after a partial stream', async () => {
 });
 test('client connection info, model listing and buffered Chat Completions with retry', async () => {
   const info = await (await fetch(PROXY)).json();
-  assert.equal(info.version, '3.2.0');
+  assert.equal(info.version, '3.2.1');
   assert.equal(info.baseUrl, PROXY + '/v1');
   const models = await fetch(info.baseUrl + '/models', {headers:{'x-test-scenario':'models'}});
   assert.equal((await models.json()).data[0].id, 'example-model');
@@ -1399,7 +1399,7 @@ test('dashboard settings API controls Windows startup, creates real shortcuts, v
     ? path.join(__dirname, '..', 'public', 'dashboard.html')
     : path.join(__dirname, 'dashboard.html');
   fs.copyFileSync(serverFile, path.join(installDir, 'server.mjs'));
-  for (const f of ['routing.mjs', 'usage.mjs', 'scores.mjs', 'history.mjs', 'turns.mjs', 'updater.mjs', 'alerts.mjs', 'apps.mjs', 'doctor.mjs', 'balance.mjs', 'undo.mjs', 'spending.mjs', 'bridge.mjs', 'codexmodels.mjs', 'codex-catalog.json', 'traffic.mjs', 'secrets.mjs', 'environment.mjs', 'modelnews.mjs', 'pastuse.mjs', 'fingerprint.mjs', 'fingerprint-worker.mjs', 'fingerprint-engine.mjs', 'running.mjs', 'discover.mjs', 'transfer.mjs', 'translate.mjs']) fs.copyFileSync(path.join(path.dirname(serverFile), f), path.join(installDir, f));
+  for (const f of ['routing.mjs', 'usage.mjs', 'scores.mjs', 'history.mjs', 'turns.mjs', 'updater.mjs', 'alerts.mjs', 'apps.mjs', 'doctor.mjs', 'balance.mjs', 'undo.mjs', 'spending.mjs', 'bridge.mjs', 'codexmodels.mjs', 'codex-catalog.json', 'traffic.mjs', 'secrets.mjs', 'environment.mjs', 'modelnews.mjs', 'pastuse.mjs', 'fingerprint.mjs', 'fingerprint-worker.mjs', 'fingerprint-engine.mjs', 'running.mjs', 'discover.mjs', 'transfer.mjs', 'translate.mjs', 'endings.mjs']) fs.copyFileSync(path.join(path.dirname(serverFile), f), path.join(installDir, f));
   fs.copyFileSync(dashFile, path.join(installDir, 'dashboard.mjs'));
   fs.copyFileSync(htmlFile, path.join(installDir, 'dashboard.html'));
   for (const launcher of ['start-hidden.vbs', 'start-dashboard-hidden.vbs', 'start-plaz-proxy.vbs']) {

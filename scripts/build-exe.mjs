@@ -82,6 +82,7 @@ for (const [from, to] of [
   ['src/discover.mjs', 'discover.mjs'],
   ['src/transfer.mjs', 'transfer.mjs'],
   ['src/translate.mjs', 'translate.mjs'],
+  ['src/endings.mjs', 'endings.mjs'],
   ['src/updater.mjs', 'updater.mjs'],
   ['public/dashboard.html', 'dashboard.html'],
   ['LICENSE', 'LICENSE.txt'],

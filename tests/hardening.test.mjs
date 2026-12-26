@@ -178,18 +178,18 @@ test('a dropped answer ends with an error event; a finished one does not', async
 
   handler = (q, s) => { sse(s); s.write(delta('all')); s.end(delta('', 'stop')); };
   text = await (await p.send({ model: 'm', stream: true })).text();
-  assert.equal(text, delta('all') + delta('', 'stop'));
+  assert.equal(text, `${delta('all')}${delta('', 'stop')}data: [DONE]\n\n`);
   assert.equal((await p.last()).outcome, 'ok');
 
   handler = (q, s) => { sse(s); s.write(delta('all')); s.end('data: [DONE]'); };
   text = await (await p.send({ model: 'm', stream: true })).text();
-  assert.equal(text, `${delta('all')}data: [DONE]\n\n`);
+  assert.equal(text, `${delta('all')}${data({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] })}data: [DONE]\n\n`);
   assert.equal((await p.last()).outcome, 'ok');
 });
 
 test('split chunks, CRLF separators and multi-byte text pass through unchanged', async () => {
   const p = await proxy();
-  const wire = Buffer.from((delta('héllo 🌍') + delta('two') + 'data: [DONE]\n\n').replace(/\n/g, '\r\n'));
+  const wire = Buffer.from((delta('héllo 🌍') + delta('two') + delta('', 'stop') + 'data: [DONE]\n\n').replace(/\n/g, '\r\n'));
   handler = async (q, s) => {
     sse(s);
     for (let i = 0; i < wire.length; i += 7) { s.write(wire.subarray(i, i + 7)); await sleep(1); }
@@ -441,6 +441,70 @@ test('the model reported in a response header is checked too', async () => {
   const p = await proxy({ maxModelSwapRetries: 0 });
   handler = (q, s) => { s.writeHead(200, { 'content-type': 'text/event-stream', 'openai-model': 'gpt-6-luna' }); s.end(delta('cheap', 'stop')); };
   assert.match(await (await p.send({ model: 'gpt-6.3-astra', stream: true })).text(), /model_swapped/);
+});
+
+test('a finished answer always ends properly for the app', async () => {
+  const p = await proxy({ finishGraceMs: 200 });
+  const part = (d, f = null) => data({ id: 'c', model: 'big', choices: [{ index: 0, delta: d, finish_reason: f }] });
+  const call = (extra = {}) => part({ content: 'Looking. ' }) + part({ tool_calls: [{ index: 0, id: 'call_1', type: 'function', function: { name: 'shell', arguments: '' }, ...extra }] }) + part({ tool_calls: [{ index: 0, function: { arguments: '{"command":"ls"}' } }] });
+  const used = data({ id: 'c', model: 'big', choices: [], usage: { prompt_tokens: 3, completion_tokens: 2, total_tokens: 5 } });
+  const done = 'data: [DONE]\n\n';
+  const read = async () => {
+    const text = await (await p.send({ model: 'big', stream: true }, {}, { path: '/v1/chat/completions' })).text();
+    const events = text.split('\n\n').filter((e) => e.startsWith('data: {')).map((e) => JSON.parse(e.slice(6)));
+    const calls = events.flatMap((e) => e.choices?.[0]?.delta?.tool_calls || []);
+    return { text, reasons: events.map((e) => e.choices?.[0]?.finish_reason).filter((r) => r != null), ids: calls.map((c) => c.id).filter(Boolean), last: text.trimEnd().endsWith('[DONE]'), events };
+  };
+  const cases = {
+    'kept open after the finish': [call() + part({}, 'tool_calls'), true],
+    'kept open after the usage': [call() + part({}, 'tool_calls') + used, true],
+    'kept open after the end': [call() + part({}, 'tool_calls') + used + done, true],
+    'no finish reason': [call() + done],
+    'empty finish reason': [call() + part({}, '') + used + done],
+    'stop after a tool call': [call() + part({}, 'stop') + used + done],
+    'two finish reasons': [call() + part({}, 'tool_calls') + part({}, 'stop') + used + done],
+    'another word for it': [call() + part({}, 'tool_use') + used + done],
+    'no id': [call({ id: undefined }) + part({}, 'tool_calls') + done],
+    'finished too early': [part({ content: 'Hm. ' }, 'stop') + call() + part({}, 'tool_calls') + used + done],
+    'no end marker': [call() + part({}, 'tool_calls')],
+  };
+  for (const [name, [body, open]] of Object.entries(cases)) {
+    handler = (q, s) => { sse(s); if (open) s.write(body); else s.end(body); };
+    const r = await read();
+    assert.deepEqual(r.reasons, ['tool_calls'], name);
+    assert.equal(r.ids.length, 1, name);
+    assert.equal(r.last, true, name);
+    assert.match(r.text, /Looking/, name);
+    assert.equal((await p.last()).outcome, 'ok', name);
+  }
+  handler = (q, s) => { sse(s); s.end(part({ content: 'Hm. ' }, 'stop') + call() + part({}, 'tool_calls') + done); };
+  assert.equal((await read()).text.match(/Hm\. /g).length, 1);
+  handler = (q, s) => { sse(s); s.write(part({ content: 'Hello' }, 'stop')); };
+  assert.deepEqual((await read()).reasons, ['stop']);
+  const usual = call() + part({}, 'tool_calls') + used + done;
+  handler = (q, s) => { sse(s); s.end(usual); };
+  assert.equal((await read()).text.includes(call() + part({}, 'tool_calls')), true, 'a normal answer is left alone');
+  handler = (q, s) => { sse(s); s.end(call()); };
+  assert.match((await read()).text, /connection dropped/);
+});
+
+test('an answer that goes silent halfway is not waited for forever', async () => {
+  const p = await proxy({ finishGraceMs: 200, answerStallMs: 700 });
+  handler = (q, s) => { sse(s); s.write(chunk('big', 'Half an ans')); };
+  const text = await (await p.send({ model: 'big', stream: true })).text();
+  assert.match(text, /Half an ans[\s\S]*connection dropped/);
+  assert.match((await p.last()).outcome, /mid_stream_drop/);
+  handler = (q, s) => { sse(s); s.write(chunk('big', 'slow ')); setTimeout(() => s.write(chunk('big', 'but ')), 450); setTimeout(() => s.end(chunk('big', 'fine', 'stop') + 'data: [DONE]\n\n'), 900); };
+  assert.match(await (await p.send({ model: 'big', stream: true })).text(), /slow[\s\S]*but[\s\S]*fine/);
+  assert.equal((await p.last()).outcome, 'ok');
+});
+
+test('answers that are not streamed get a usable ending too', async () => {
+  const p = await proxy();
+  handler = (q, s) => json(s, 200, { model: 'big', choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: null, tool_calls: [{ type: 'function', function: { name: 'shell', arguments: '{}' } }] } }] });
+  const [choice] = (await (await p.send({ model: 'big' }, {}, { path: '/v1/chat/completions' })).json()).choices;
+  assert.equal(choice.finish_reason, 'tool_calls');
+  assert.match(choice.message.tool_calls[0].id, /^call_/);
 });
 
 test('every place where a provider admits a swap is checked', async () => {

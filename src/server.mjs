@@ -54,6 +54,7 @@ import { createRunning } from './running.mjs';
 import { findProviders, parsePasted, toName } from './discover.mjs';
 import { TransferError, lockSetup, unlockSetup } from './transfer.mjs';
 import { TranslateError, fieldToDrop, hasTaggedReasoning, isResponsesPath, isRouteMissing, isRouteOff, replayAsStream, stripTaggedReasoning, textReader, translatedReader } from './translate.mjs';
+import { chatTidier, settledReader, tidyChatReply } from './endings.mjs';
 import { FORMATS, FORMAT_NAMES, convertRequest, endpointUrl, fieldRefused, formatOf, guessTokens, orderFor, readGeminiPath, stripCarriedThinking } from './bridge.mjs';
 import { OLD_LOGS, PROVIDER_ID_HEADERS } from './history.mjs';
 import { ScoreStore } from './scores.mjs';
@@ -77,7 +78,7 @@ for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('ABDO_')) process.env[`PLAZ_${name.slice(5)}`] ??= value;
 }
 
-const VERSION = '3.2.0';
+const VERSION = '3.2.1';
 
 const DEFAULTS = {
   host: '127.0.0.1',
@@ -91,6 +92,8 @@ const DEFAULTS = {
   // Once upstream sent SSE headers but before any real content arrives, max
   // silence (no bytes at all) before the attempt is abandoned and retried.
   precommitStallTimeoutMs: 120000,
+  finishGraceMs: 2500,
+  answerStallMs: 300000,
   // How often SSE comment heartbeats are written to Codex while waiting.
   heartbeatIntervalMs: 5000,
   // If no upstream headers have arrived after this long, open the 200 SSE
@@ -3539,8 +3542,9 @@ async function relayStreaming(ctx, req, res) {
       // Read the SSE stream. Until commit, buffer decoded text in `preBuf`
       // and scan events; after commit, relay everything live.
       let reader;
-      if (!translator) reader = upstreamRes.body.getReader();
-      else if (isSse) reader = translatedReader(upstreamRes.body.getReader(), translator);
+      const settled = () => settledReader(upstreamRes.body.getReader(), { afterFinish: cfg.finishGraceMs, limit: () => (committed ? cfg.answerStallMs : 0) });
+      if (!translator) reader = formatOf(req.url) === 'chat' ? translatedReader(settled(), chatTidier()) : settled();
+      else if (isSse) reader = translatedReader(settled(), translator);
       else {
         const text = await upstreamRes.text().catch(() => '');
         let reply = null;
@@ -4011,6 +4015,7 @@ async function relayBuffered(ctx, req, res) {
               return;
             }
             stats.usage = readUsage(reply);
+            if (!collected && !sent.bridge && formatOf(req.url) === 'chat' && tidyChatReply(reply)) buf = Buffer.from(JSON.stringify(reply));
             const translated = collected || (sent.bridge && reply ? sent.bridge.translator().reply(reply).response : null);
             if (translated) buf = Buffer.from(JSON.stringify(translated));
             if (translated || (!sent.bridge && reply)) rememberFormat(ctx, req, up, sent);

@@ -453,6 +453,7 @@ export function chatToResponses(chat, { without = new Set() } = {}) {
     if (part?.type === 'file' && part.file) return [{ type: 'input_file', ...(part.file.filename ? { filename: part.file.filename } : {}), ...(part.file.file_data ? { file_data: part.file.file_data } : { file_id: part.file.file_id }) }];
     return [];
   }));
+  const phased = /(^|\/)gpt-(5[.-][3-9](?!\d)|[6-9]|\d\d)/i.test(String(chat.model));
   for (const m of settleCalls(list(chat.messages).filter(isObject))) {
     if (m.role === 'system' || m.role === 'developer') {
       const text = textOf(m.content);
@@ -464,7 +465,8 @@ export function chatToResponses(chat, { without = new Set() } = {}) {
     } else if (m.role === 'assistant') {
       if (!without.has('reasoning_items')) for (const item of list(m.reasoning_items)) input.push({ type: 'reasoning', summary: list(item.summary), encrypted_content: item.encrypted_content });
       const text = textOf(m.content);
-      if (text) input.push({ type: 'message', role: 'assistant', content: [{ type: 'output_text', text }] });
+      const phase = phased && !without.has('phase') ? { phase: list(m.tool_calls).length ? 'commentary' : 'final_answer' } : {};
+      if (text) input.push({ type: 'message', role: 'assistant', content: [{ type: 'output_text', text }], ...phase });
       for (const call of list(m.tool_calls)) input.push({ type: 'function_call', call_id: call.id, name: call.function?.name, arguments: call.function?.arguments || '{}' });
     } else {
       const parts = content(m.content, 'input_text');
@@ -499,6 +501,7 @@ export function chatToResponses(chat, { without = new Set() } = {}) {
 function dropFromResponses(text, body, without) {
   const message = String(text || '');
   const sent = {
+    phase: body.input.some((i) => i.phase) && /\bphase\b/i.test(message),
     reasoning_items: body.input.some((i) => i.type === 'reasoning') && /encrypted_content|reasoning.{0,30}item|input\[\d+\].{0,20}reasoning/i.test(message),
     max_output_tokens: body.max_output_tokens && /max_output_tokens/i.test(message),
     include: body.include && /\binclude\b|encrypted_content/i.test(message),

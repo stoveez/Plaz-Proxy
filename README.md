@@ -10,7 +10,7 @@
   <img alt="Discord" src="https://img.shields.io/badge/Discord-%40plazisthechosen.-5865F2?style=for-the-badge&logo=discord&logoColor=white" />
 </p>
 
-**Plaz Proxy v3.2.0**  
+**Plaz Proxy v3.2.1**  
 Keeps AI apps working when a provider is overloaded, and stops providers from quietly giving you a cheaper model.
 
 > **[Download Plaz-Proxy-Setup.exe](https://github.com/stoveez/Plaz-Proxy/releases/latest)**
@@ -273,6 +273,8 @@ Most people only need the app. Everything is stored in `config.json` in `%USERPR
 | `backupAfterFailures` | `3` | Failures before a backup takes over |
 | `trackUsage` | `true` | Count tokens and cost |
 | `syncApps` | `true` | Keep connected apps up to date |
+| `finishGraceMs` | `2500` | How long to wait for a provider that finished its answer but didn't close it |
+| `answerStallMs` | `300000` | Give up on an answer that goes silent halfway for this long |
 | `codexModels` | `true` | Give Codex the models of all your providers. `false` keeps Codex's own list |
 | `alerts` | `true` | Desktop notifications |
 | `spending` | none | `daily` and `monthly` in US dollars, `action` is `warn` or `stop` |
@@ -316,7 +318,7 @@ Installed copies look for a new version once a day at the [GitHub releases](http
 To publish a version, raise it in `package.json`, `src/server.mjs`, `public/dashboard.html` and `tests/proxy.test.mjs`, describe it in `CHANGELOG.md`, and push a tag:
 
 ```bash
-git tag v3.2.0 && git push origin v3.2.0
+git tag v3.2.1 && git push origin v3.2.1
 ```
 
 `.github/workflows/release.yml` then builds the installer and creates the release. You can also publish a release with a new tag on the GitHub website, without a file: the installer is built and added within a few minutes. To host updates on your own website instead, signed with your own key, use `npm run release -- https://your-site.example/plaz/`.

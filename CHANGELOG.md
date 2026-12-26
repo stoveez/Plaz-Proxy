@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.2.1 — Answers that end properly
+- **OpenCode no longer stops after an answer** because of the way a provider ends it. Some send the whole answer but never close it, so the app waits forever without an error. Plaz now closes it after 2.5 seconds.
+- **Broken endings are repaired** for apps that use Chat Completions: a missing or unusual finish reason, a tool call without an id, or a finish that comes too early. OpenCode 2 gives up on those.
+- An answer that goes silent halfway for 5 minutes now counts as dropped, so the app can try again.
+- When Plaz turns Chat Completions into Responses for a GPT model, it now marks which messages were only progress notes. OpenAI's models can stop too early without that.
+
 ## v3.2.0 — A new Fingerprint page
 - **A real fingerprint.** Every number the model writes becomes a dash in a print that fills in while it answers. Its colors come from the library, so similar models look alike and a swapped one stands out.
 - **A clear verdict:** "It's really gpt-6.3-astra", "This isn't gpt-6.3-astra", or "Not sure yet", with how well the answers fit the model you asked for and the one they fit best. This works for pasted answers too.
